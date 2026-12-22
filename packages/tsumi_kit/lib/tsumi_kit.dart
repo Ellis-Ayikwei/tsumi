@@ -13,6 +13,7 @@ export 'src/theme/theme.dart';
 export 'src/theme/tokens.dart';
 export 'src/widgets/auth_screen.dart';
 export 'src/widgets/buttons.dart';
+export 'src/widgets/change_password_sheet.dart';
 export 'src/widgets/controls.dart';
 export 'src/widgets/dispute_sheet.dart';
 export 'src/widgets/layout.dart';

@@ -127,6 +127,13 @@ class ProfileScreen extends ConsumerWidget {
               ),
               const Divider(height: 1),
               ListTile(
+                leading: const Icon(Icons.lock_outline_rounded),
+                title: const Text('Change password'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => showChangePasswordSheet(context, api: ref.read(apiProvider)),
+              ),
+              const Divider(height: 1),
+              ListTile(
                 leading: const Icon(Icons.support_agent_rounded),
                 title: const Text('Runner support'),
                 trailing: const Icon(Icons.chevron_right_rounded),

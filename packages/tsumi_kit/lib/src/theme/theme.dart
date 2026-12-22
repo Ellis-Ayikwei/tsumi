@@ -27,6 +27,8 @@ ThemeData tsumiTheme(Brightness brightness) {
       onSecondary: c.brandForeground,
       error: c.destructive,
       onError: Colors.white,
+      // Text fields use this for the label and icons of a hovered field in error.
+      onErrorContainer: c.destructive,
       surface: c.background,
       onSurface: c.foreground,
       surfaceTint: Colors.transparent,
