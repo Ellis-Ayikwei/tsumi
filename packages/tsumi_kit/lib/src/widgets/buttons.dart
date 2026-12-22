@@ -52,7 +52,7 @@ class TsumiButton extends StatelessWidget {
         disabledForegroundColor: fg.withAlpha(160),
         minimumSize: small ? const Size(0, 36) : const Size.fromHeight(56),
         padding: EdgeInsets.symmetric(horizontal: small ? 14 : 24),
-        textStyle: TextStyle(fontSize: small ? 13 : 16, fontWeight: FontWeight.w600),
+        textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: small ? 13 : 16, fontWeight: FontWeight.w600),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(small ? 999 : TsumiRadius.button),
           side: side,

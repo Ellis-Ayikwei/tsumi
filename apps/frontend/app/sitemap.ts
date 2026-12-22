@@ -5,15 +5,16 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const routes = [
     "",
-    "dashboard",
-    "errands",
-    "agent",
-    "admin",
-    "wallet",
-    "history",
-    "auth/login",
-    "auth/signup",
-    "request-errand",
+    "about",
+    "pricing",
+    "faq",
+    "trust",
+    "contact",
+    "support",
+    "blog",
+    "become-a-runner",
+    "terms",
+    "privacy",
   ];
 
   const now = new Date();
@@ -21,9 +22,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return routes.map((route) => ({
     url: `${siteUrl}/${route}`.replace(/\/$/, ""),
     lastModified: now,
-    changeFrequency: "daily",
+    changeFrequency: "weekly",
     priority: route === "" ? 1 : 0.7,
   }));
 }
-
-

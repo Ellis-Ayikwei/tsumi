@@ -79,10 +79,10 @@ export default function SupportPage() {
               <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Tsumi</h1>
             </Link>
             <Link
-              href="/dashboard"
+              href="/"
               className="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
             >
-              Back to Dashboard
+              Back to Home
             </Link>
           </div>
         </div>

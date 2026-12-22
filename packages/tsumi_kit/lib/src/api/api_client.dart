@@ -168,33 +168,57 @@ class TsumiApi {
     return response;
   }
 
+  /// True when a new access token was stored, false when the server rejected the
+  /// refresh token (or none is stored). Throws an [ApiError] when the outcome is
+  /// unknown (offline, timeout, 5xx, 429): the session must survive those.
   Future<bool> _refreshAccessToken() {
     final inFlight = _refreshing;
     if (inFlight != null) return inFlight;
     final future = _doRefresh();
     _refreshing = future;
-    // whenComplete runs after this assignment even if _doRefresh finished synchronously.
-    future.whenComplete(() {
-      if (identical(_refreshing, future)) _refreshing = null;
-    });
+    // Registered before any waiter, so the slot is free by the time they resume.
+    // Both callbacks keep this derived future from reporting the error as unhandled.
+    future.then<void>((_) => _clearRefreshing(future), onError: (_) => _clearRefreshing(future));
     return future;
   }
 
+  void _clearRefreshing(Future<bool> future) {
+    if (identical(_refreshing, future)) _refreshing = null;
+  }
+
   Future<bool> _doRefresh() async {
+    final refresh = await tokens.refresh();
+    if (refresh == null) return false;
+    http.Response response;
     try {
-      final refresh = await tokens.refresh();
-      if (refresh == null) return false;
-      final response = await _http
+      response = await _http
           .post(_uri('/auth/refresh_token/'),
               headers: {'Content-Type': 'application/json'}, body: jsonEncode({'refresh': refresh}))
           .timeout(_timeout);
-      if (response.statusCode != 200) return false;
-      final data = jsonDecode(response.body) as Json;
-      await tokens.save(data['access'] as String, data['refresh'] as String?);
-      return true;
-    } catch (_) {
-      return false;
+    } on TimeoutException {
+      throw _networkError();
+    } on SocketException {
+      throw _networkError();
+    } on http.ClientException {
+      throw _networkError();
     }
+    if (response.statusCode == 400 || response.statusCode == 401) return false;
+    if (response.statusCode != 200) throw _toApiError(response);
+    final String access;
+    final String? rotated;
+    try {
+      final data = jsonDecode(utf8.decode(response.bodyBytes)) as Json;
+      access = data['access'] as String;
+      rotated = data['refresh'] as String?;
+    } catch (_) {
+      throw ApiError(response.statusCode, 'api_error', 'Request failed (${response.statusCode}). Try again.');
+    }
+    // The user signed out (or in as someone else) while the request ran.
+    if (await tokens.refresh() != refresh) {
+      throw ApiError(401, 'session_changed', 'Your session changed. Please try again.');
+    }
+    await tokens.save(access, rotated);
+    return true;
   }
 
   static ApiError _toApiError(http.Response response) {

@@ -78,12 +78,15 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
             children: [
-              Container(
-                width: 56,
-                height: 56,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: c.primary, borderRadius: BorderRadius.circular(18)),
-                child: Text('T', style: TextStyle(color: c.primaryForeground, fontSize: 26, fontWeight: FontWeight.w700)),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Container(
+                  width: 56,
+                  height: 56,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: c.primary, borderRadius: BorderRadius.circular(18)),
+                  child: Text('T', style: TextStyle(color: c.primaryForeground, fontSize: 26, fontWeight: FontWeight.w700)),
+                ),
               ),
               const SizedBox(height: 24),
               Text(widget.heading, style: text.displaySmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -1)),

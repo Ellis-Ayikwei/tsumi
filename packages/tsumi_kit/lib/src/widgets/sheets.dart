@@ -4,11 +4,13 @@ import '../api/api_client.dart';
 import '../theme/tokens.dart';
 import 'buttons.dart';
 
-/// Opens a bottom sheet that grows with its content, lifts above the keyboard
+/// Opens a bottom sheet on the root navigator so it covers the floating tab bar.
+/// The sheet grows with its content, lifts above the keyboard
 /// and caps at 92% of the screen. Swipe down or tap outside to dismiss.
 Future<T?> showTsumiSheet<T>(BuildContext context, {required WidgetBuilder builder}) {
   return showModalBottomSheet<T>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     useSafeArea: true,
     builder: (sheetContext) => Padding(
