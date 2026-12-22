@@ -2,10 +2,12 @@ import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../session.dart';
 import '../theme/tokens.dart';
+import 'states.dart';
 
 class NavItem {
   const NavItem(this.label, this.icon, {this.badge = 0});
@@ -115,11 +117,25 @@ String? sessionRedirect(SessionController session, GoRouterState state) {
   return null;
 }
 
-class SplashScreen extends StatelessWidget {
+/// Spinner while the stored session is checked; the error and a retry when it could not be.
+class SplashScreen extends ConsumerWidget {
   const SplashScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => const Scaffold(body: Center(child: CircularProgressIndicator.adaptive()));
+  Widget build(BuildContext context, WidgetRef ref) {
+    final session = ref.watch(sessionProvider);
+    final error = session.restoreError;
+    return Scaffold(
+      body: Center(
+        child: error == null || session.restoring
+            ? const CircularProgressIndicator.adaptive()
+            : Padding(
+                padding: const EdgeInsets.all(24),
+                child: ErrorView(error: error, onRetry: session.restore),
+              ),
+      ),
+    );
+  }
 }
 
 /// Calls [onTick] every [interval] while mounted and once more when the app returns to the foreground.

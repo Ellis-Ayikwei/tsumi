@@ -33,7 +33,8 @@ class TsumiPage extends StatelessWidget {
       slivers: [
         if (large)
           SliverAppBar.large(
-            title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+            title: Text(title),
+            titleTextStyle: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700),
             actions: paddedActions,
           )
         else

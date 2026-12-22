@@ -16,17 +16,25 @@ class ProfileScreen extends ConsumerWidget {
     final badges = ref.watch(badgesProvider(user.id)).valueOrNull ?? const <TrustBadge>[];
 
     Widget stat(String value, String label, {IconData? icon}) => Expanded(
-          child: Column(
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (icon != null) Icon(icon, size: 18, color: const Color(0xFFFBBF24)),
-                  Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-                ],
-              ),
-              Text(label, style: TextStyle(color: c.mutedForeground, fontSize: 12)),
-            ],
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Column(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (icon != null) Icon(icon, size: 18, color: const Color(0xFFFBBF24)),
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                      ),
+                    ),
+                  ],
+                ),
+                Text(label, style: TextStyle(color: c.mutedForeground, fontSize: 12)),
+              ],
+            ),
           ),
         );
 

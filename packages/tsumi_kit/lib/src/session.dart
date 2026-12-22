@@ -24,12 +24,23 @@ class SessionController extends ChangeNotifier {
 
   SessionUser? _user;
   bool _ready = false;
+  bool _restoring = false;
+  ApiError? _restoreError;
 
   SessionUser? get user => _user;
   bool get ready => _ready;
   bool get signedIn => _user != null;
+  bool get restoring => _restoring;
+
+  /// Set while the stored session could not be checked (offline, server down);
+  /// the app stays on the splash screen instead of signing the user out.
+  ApiError? get restoreError => _restoreError;
 
   Future<void> restore() async {
+    if (_restoring) return;
+    _restoring = true;
+    _restoreError = null;
+    notifyListeners();
     try {
       if (await api.tokens.access() != null) {
         final user = SessionUser.fromJson(await api.get('/auth/user/') as Json);
@@ -39,11 +50,20 @@ class SessionController extends ChangeNotifier {
           await api.logout();
         }
       }
+      _ready = true;
+    } on ApiError catch (e) {
+      if (e.status == 0 || e.status == 429 || e.status >= 500) {
+        _restoreError = e;
+      } else {
+        _user = null;
+        _ready = true;
+      }
     } catch (_) {
-      // Expired session, offline, or unreadable secure storage: start signed out.
+      // Unreadable secure storage or an unexpected payload: start signed out.
       _user = null;
+      _ready = true;
     }
-    _ready = true;
+    _restoring = false;
     notifyListeners();
   }
 

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -6,7 +7,9 @@ import 'tokens.dart';
 ThemeData tsumiTheme(Brightness brightness) {
   final c = brightness == Brightness.dark ? TsumiColors.dark : TsumiColors.light;
   final base = ThemeData(brightness: brightness, useMaterial3: true);
-  final text = GoogleFonts.spaceGroteskTextTheme(base.textTheme).apply(
+  // The raw ThemeData text theme has no font sizes until MaterialApp localizes it.
+  final geometry = Typography.material2021(platform: defaultTargetPlatform);
+  final text = GoogleFonts.spaceGroteskTextTheme(brightness == Brightness.dark ? geometry.white : geometry.black).apply(
     bodyColor: c.foreground,
     displayColor: c.foreground,
   );
@@ -26,18 +29,32 @@ ThemeData tsumiTheme(Brightness brightness) {
       onError: Colors.white,
       surface: c.background,
       onSurface: c.foreground,
+      surfaceTint: Colors.transparent,
+      surfaceContainerLowest: c.background,
+      surfaceContainerLow: c.card,
+      surfaceContainer: c.muted,
+      surfaceContainerHigh: c.muted,
       surfaceContainerHighest: c.muted,
+      onSurfaceVariant: c.mutedForeground,
       outline: c.border,
+      outlineVariant: c.border,
     ),
     textTheme: text,
-    dividerColor: c.border,
+    dividerTheme: DividerThemeData(color: c.border, thickness: 1),
+    chipTheme: ChipThemeData(
+      backgroundColor: c.background,
+      side: BorderSide(color: c.border),
+      shape: const StadiumBorder(),
+      labelStyle: text.labelLarge?.copyWith(color: c.foreground),
+      surfaceTintColor: Colors.transparent,
+    ),
     appBarTheme: AppBarTheme(
       backgroundColor: c.background.withAlpha(217),
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
       foregroundColor: c.foreground,
-      titleTextStyle: text.titleLarge?.copyWith(fontWeight: FontWeight.w600),
+      titleTextStyle: text.titleLarge?.copyWith(fontSize: 20, fontWeight: FontWeight.w600),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
