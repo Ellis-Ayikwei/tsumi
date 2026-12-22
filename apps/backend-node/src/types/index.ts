@@ -1,6 +1,5 @@
 export interface User {
   id: string;
-  email: string;
   user_type: "customer" | "agent" | "admin";
 }
 
@@ -14,7 +13,6 @@ export interface LocationUpdate {
 
 export interface ChatMessage {
   sender_id: string;
-  sender_email: string;
   message: string;
   timestamp: string;
 }
