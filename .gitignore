@@ -72,3 +72,8 @@ ios/Runner/GoogleService-Info.plist
 docker-compose.override.yml
 
 
+
+# Cloudflare / OpenNext
+.open-next/
+.wrangler/
+.dev.vars
