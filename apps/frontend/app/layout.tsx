@@ -43,15 +43,6 @@ export const metadata: Metadata = {
     description:
       "Premium errand and delivery platform built for trust and speed",
     siteName: "Tsumi",
-    images: [
-      {
-        url:
-          "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?q=80&w=1200&auto=format&fit=crop",
-        width: 1200,
-        height: 630,
-        alt: "Tsumi - Errand & Delivery",
-      },
-    ],
     locale: "en_GB",
   },
   twitter: {
@@ -61,14 +52,6 @@ export const metadata: Metadata = {
     title: "Tsumi - Send Me. Safely.",
     description:
       "Premium errand and delivery platform built for trust and speed",
-    images: [
-      "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?q=80&w=1200&auto=format&fit=crop",
-    ],
-  },
-  icons: {
-    icon: "/favicon.ico",
-    shortcut: "/favicon.ico",
-    apple: "/apple-touch-icon.png",
   },
   category: "business",
 };

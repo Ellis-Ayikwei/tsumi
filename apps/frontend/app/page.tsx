@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 
 import { HomeErrandForm } from "@/components/home-errand-form";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { postErrandHref, signInHref } from "@/lib/app-links";
 
 import styles from "./home.module.css";
 
@@ -96,7 +97,7 @@ const jsonLd = {
   "@type": "Organization",
   name: "Tsumi",
   url: siteUrl,
-  logo: "/favicon.ico",
+  logo: new URL("/apple-icon.png", siteUrl).href,
   description: "Errands and deliveries in Ghana by ID-checked runners. Payment is held in escrow until the customer confirms.",
   address: { "@type": "PostalAddress", addressLocality: "Accra", addressCountry: "GH" },
   contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: "support@tsumi.gh" },
@@ -124,12 +125,12 @@ export default function Home() {
           </div>
           <div className="flex items-center gap-1 sm:gap-2">
             <ThemeToggle />
-            <Link href="/auth/login" className="flex h-11 items-center whitespace-nowrap rounded-lg px-2 text-[15px] font-medium hover:bg-black/5 sm:px-3">
+            <a href={signInHref} className="flex h-11 items-center whitespace-nowrap rounded-lg px-2 text-[15px] font-medium hover:bg-black/5 sm:px-3">
               Sign in
-            </Link>
-            <Link href="/request-errand" className={`${brandButton} h-11 whitespace-nowrap px-3 text-[15px] sm:px-4`}>
+            </a>
+            <a href={postErrandHref} className={`${brandButton} h-11 whitespace-nowrap px-3 text-[15px] sm:px-4`}>
               Post an errand
-            </Link>
+            </a>
           </div>
         </nav>
       </header>
@@ -248,9 +249,9 @@ export default function Home() {
               </div>
             ))}
           </dl>
-          <Link href="/request-errand" className={`${primaryButton} mt-8`}>
+          <a href={postErrandHref} className={`${primaryButton} mt-8`}>
             Post an errand
-          </Link>
+          </a>
         </section>
 
         <section id="runners" className="bg-[var(--band)] text-[var(--band-fg)]">

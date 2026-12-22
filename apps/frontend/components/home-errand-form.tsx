@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { customerApp } from "@/lib/app-links";
 import { type DraftStop, type ErrandDraft, loadDraft, newStop, saveDraft } from "@/lib/errand-draft";
 
 import { PlaceField } from "./place-field";
@@ -11,9 +12,10 @@ const field =
   "h-14 w-full rounded-xl bg-[var(--field)] px-4 text-[1.0625rem] text-[var(--ink)] placeholder:text-[var(--muted)] outline-none focus:bg-[var(--card)] focus:ring-2 focus:ring-[var(--ink)]";
 
 /**
- * The start of the errand, as on ride apps: what, from where, to where. It
- * writes the shared draft, so /request-errand opens with all of it filled in
- * and only asks for the price.
+ * The start of the errand, as on ride apps: what, from where, to where. The
+ * customer app has its own origin and sign-in, so Continue hands the draft over
+ * in the URL fragment, which browsers never send to a server. Without a customer
+ * app, /request-errand reads the same draft from storage.
  */
 export function HomeErrandForm() {
   const router = useRouter();
@@ -44,7 +46,29 @@ export function HomeErrandForm() {
       className="mt-8 max-w-md space-y-3"
       onSubmit={(e) => {
         e.preventDefault();
-        router.push("/request-errand");
+        if (!customerApp) {
+          router.push("/request-errand");
+          return;
+        }
+        const title = draft?.title ?? "";
+        const description = draft?.description ?? "";
+        const price = draft?.amount ?? "";
+        const stops = (draft?.stops ?? []).flatMap(({ kind, place, note }) =>
+          place?.address
+            ? [{ kind, address: place.address, lat: place.coords?.lat ?? null, lng: place.coords?.lng ?? null, note }]
+            : []
+        );
+        if (!title && !description && !price && stops.length === 0) {
+          window.location.assign(`${customerApp}/#new`);
+          return;
+        }
+        // btoa only takes bytes, so the JSON is UTF-8 encoded first.
+        const bytes = new TextEncoder().encode(JSON.stringify({ v: 1, title, description, stops, price }));
+        const encoded = btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(""))
+          .replace(/\+/g, "-")
+          .replace(/\//g, "_")
+          .replace(/=+$/, "");
+        window.location.assign(`${customerApp}/#draft=${encoded}`);
       }}
     >
       <label className="sr-only" htmlFor="home-title">

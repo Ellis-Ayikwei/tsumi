@@ -13,6 +13,8 @@ import {
   Star,
 } from "lucide-react";
 
+import { postErrandHref } from "@/lib/app-links";
+
 export default function AboutPage() {
   const values = [
     {
@@ -232,12 +234,12 @@ export default function AboutPage() {
               earn as a Tsumi Agent, we&apos;d love to have you.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Link
-                href="/request-errand"
+              <a
+                href={postErrandHref}
                 className="px-8 py-4 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-xl font-semibold hover:opacity-90 transition-opacity"
               >
                 Request an Errand
-              </Link>
+              </a>
               <Link
                 href="/become-a-runner"
                 className="px-8 py-4 bg-white dark:bg-gray-900 text-gray-900 dark:text-white border-2 border-gray-200 dark:border-gray-800 rounded-xl font-semibold hover:border-gray-900 dark:hover:border-white transition-all"

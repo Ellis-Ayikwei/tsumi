@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
-// A production build without these URLs leaves them empty: links to the apps are
-// hidden and nothing redirects, because localhost means the visitor's own machine.
+// A production build without these URLs leaves them empty: nothing redirects and
+// links stay on this site, because localhost means the visitor's own machine.
 const isProduction = process.env.NODE_ENV === "production";
 const customerApp = (
   process.env.NEXT_PUBLIC_CUSTOMER_APP_URL || (isProduction ? "" : "http://localhost:3003")
@@ -10,10 +10,13 @@ const agentApp = (
   process.env.NEXT_PUBLIC_AGENT_APP_URL || (isProduction ? "" : "http://localhost:3004")
 ).replace(/\/$/, "");
 
-// The signed-in screens live in the Customer and Agent apps. Specific routes come
-// before catch-alls. Catch-alls use the unnamed (.*) form so Next does not append
-// the matched path to the destination as a query string.
+// Posting, sign-in and the signed-in screens live in the Customer and Agent apps.
+// Specific routes come before catch-alls. Catch-alls use the unnamed (.*) form so
+// Next does not append the matched path to the destination as a query string.
 const appRedirects = [
+  ["/request-errand", customerApp, "/"],
+  ["/auth/login", customerApp, "/login"],
+  ["/auth/signup", customerApp, "/signup"],
   ["/dashboard", customerApp, "/"],
   ["/errands", customerApp, "/errands"],
   ["/errands/:id", customerApp, "/errands/:id"],
