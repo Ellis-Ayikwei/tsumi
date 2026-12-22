@@ -1,7 +1,14 @@
 import type { NextConfig } from "next";
 
-const customerApp = (process.env.NEXT_PUBLIC_CUSTOMER_APP_URL || "http://localhost:3003").replace(/\/$/, "");
-const agentApp = (process.env.NEXT_PUBLIC_AGENT_APP_URL || "http://localhost:3004").replace(/\/$/, "");
+// A production build without these URLs leaves them empty: links to the apps are
+// hidden and nothing redirects, because localhost means the visitor's own machine.
+const isProduction = process.env.NODE_ENV === "production";
+const customerApp = (
+  process.env.NEXT_PUBLIC_CUSTOMER_APP_URL || (isProduction ? "" : "http://localhost:3003")
+).replace(/\/$/, "");
+const agentApp = (
+  process.env.NEXT_PUBLIC_AGENT_APP_URL || (isProduction ? "" : "http://localhost:3004")
+).replace(/\/$/, "");
 
 // The signed-in screens live in the Customer and Agent apps. Specific routes come
 // before catch-alls. Catch-alls use the unnamed (.*) form so Next does not append
@@ -36,7 +43,7 @@ eslint: {
   async redirects() {
     return [
       { source: "/become-agent", destination: "/become-a-runner", permanent: true },
-      ...appRedirects.map(([source, origin, path]) => ({
+      ...appRedirects.filter(([, origin]) => origin).map(([source, origin, path]) => ({
         source,
         destination: `${origin}${path}`,
         permanent: false,
