@@ -9,6 +9,12 @@ import { authMiddleware } from "./middleware/auth";
 
 dotenv.config();
 
+// Must equal the API's JWT_SIGNING_KEY. There is no default: a guessable key lets anyone forge tokens.
+if (!process.env.JWT_SECRET) {
+  console.error("JWT_SECRET is required and must equal the API's JWT_SIGNING_KEY. Refusing to start.");
+  process.exit(1);
+}
+
 const app = express();
 const httpServer = createServer(app);
 const io = new Server(httpServer, {
