@@ -122,12 +122,12 @@ export default function Home() {
             <a href="#runners" className="flex min-h-11 items-center px-3 hover:text-[var(--ink)]">Become a runner</a>
             <a href="#questions" className="flex min-h-11 items-center px-3 hover:text-[var(--ink)]">Questions</a>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 sm:gap-2">
             <ThemeToggle />
-            <Link href="/auth/login" className="flex h-11 items-center rounded-lg px-3 text-[15px] font-medium hover:bg-black/5">
+            <Link href="/auth/login" className="flex h-11 items-center whitespace-nowrap rounded-lg px-2 text-[15px] font-medium hover:bg-black/5 sm:px-3">
               Sign in
             </Link>
-            <Link href="/request-errand" className={`${brandButton} h-11 px-4 text-[15px]`}>
+            <Link href="/request-errand" className={`${brandButton} h-11 whitespace-nowrap px-3 text-[15px] sm:px-4`}>
               Post an errand
             </Link>
           </div>

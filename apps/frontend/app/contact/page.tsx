@@ -15,8 +15,8 @@ export default function ContactPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Contact form submitted:", formData);
-    // TODO: Implement form submission
+    const body = `${formData.message}\n\nName: ${formData.name}\nEmail: ${formData.email}`;
+    window.location.href = `mailto:support@tsumi.gh?subject=${encodeURIComponent(formData.subject)}&body=${encodeURIComponent(body)}`;
   };
 
   return (
@@ -78,7 +78,7 @@ export default function ContactPage() {
                   Mon-Sun, 24/7
                 </p>
                 <a
-                  href="tel:+233XXXXXXXX"
+                  href="tel:+233248138722"
                   className="text-gray-900 dark:text-white hover:underline"
                 >
                   +233 24 813 8722
@@ -181,14 +181,18 @@ export default function ContactPage() {
                     className="w-full py-4 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-xl font-semibold hover:opacity-90 transition-opacity flex items-center justify-center gap-2"
                   >
                     <Send className="w-5 h-5" />
-                    Send Message
+                    Open in your email app
                   </button>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                    Your message opens in your email app so you can send it. If nothing opens, write to
+                    support@tsumi.gh.
+                  </p>
                 </form>
 
                 <div className="mt-8 p-6 bg-blue-50 dark:bg-blue-950 rounded-xl">
                   <p className="text-sm text-blue-900 dark:text-blue-100">
-                    💡 <strong>Tip:</strong> For urgent issues with active errands, please use the
-                    in-app chat or call our 24/7 support line for immediate assistance.
+                    💡 <strong>Tip:</strong> For urgent issues with active errands, please call our 24/7
+                    support line for immediate assistance.
                   </p>
                 </div>
               </div>
