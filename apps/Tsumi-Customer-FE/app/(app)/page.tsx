@@ -44,9 +44,9 @@ export default function HomePage() {
     refetchInterval: 30_000,
   });
 
-  // Back from a top-up that interrupted an errand: reopen the saved draft.
+  // Back from a top-up, or arrived from the website: open the sheet on the saved draft.
   useEffect(() => {
-    if (drafts.takeResume() && drafts.load()) setSheetOpen(true);
+    if (drafts.takeResume()) setSheetOpen(true);
   }, []);
 
   const openSheet = (type?: ErrandType) => {

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@tsumi/ui/components/button";
+import { ChangePasswordSheet } from "@tsumi/ui/components/change-password-sheet";
 import { AppHeader } from "@tsumi/ui/components/mobile-shell";
 import { useSession } from "@tsumi/ui/components/session-gate";
 import { StatusBadge } from "@tsumi/ui/components/status-badge";
@@ -92,6 +93,7 @@ export default function ProfilePage() {
               <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden />
             </Link>
           ))}
+          <ChangePasswordSheet client={client} />
         </section>
 
         <Button

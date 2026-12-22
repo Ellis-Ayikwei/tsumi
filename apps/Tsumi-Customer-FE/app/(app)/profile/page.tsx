@@ -8,6 +8,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@tsumi/ui/components/button";
+import { ChangePasswordSheet } from "@tsumi/ui/components/change-password-sheet";
 import {
   Drawer,
   DrawerContent,
@@ -131,6 +132,7 @@ export default function ProfilePage() {
               <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden />
             </Link>
           ))}
+          <ChangePasswordSheet client={client} />
         </section>
 
         <Button

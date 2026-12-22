@@ -3,6 +3,8 @@ import { Space_Grotesk } from "next/font/google";
 
 import { Providers } from "@tsumi/ui/components/providers";
 
+import { DraftImport } from "@/components/draft-import";
+
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({ subsets: ["latin"], variable: "--font-space-grotesk" });
@@ -27,7 +29,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body className={`${spaceGrotesk.variable} font-sans`}>
-        <Providers>{children}</Providers>
+        <Providers>
+          <DraftImport />
+          {children}
+        </Providers>
       </body>
     </html>
   );

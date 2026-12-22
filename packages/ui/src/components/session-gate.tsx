@@ -4,9 +4,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState } from "react";
 
-import type { ApiClient } from "../lib/api";
+import { ApiError, type ApiClient } from "../lib/api";
 import type { SessionUser, UserType } from "../lib/types";
 import { Button } from "./button";
+import { ErrorState } from "./states";
 
 const SessionContext = createContext<SessionUser | null>(null);
 
@@ -48,9 +49,19 @@ export function SessionGate({
     retry: false,
   });
 
+  // Only a rejected session goes to login; offline and server errors can be retried here.
+  const rejected = me.error instanceof ApiError && me.error.status === 401;
   useEffect(() => {
-    if (me.isError) router.replace("/login");
-  }, [me.isError, router]);
+    if (rejected) router.replace("/login");
+  }, [rejected, router]);
+
+  if (!me.data && me.isError && !rejected) {
+    return (
+      <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-6">
+        <ErrorState error={me.error} onRetry={() => me.refetch()} />
+      </div>
+    );
+  }
 
   if (!me.data) {
     return (

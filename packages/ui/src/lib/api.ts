@@ -74,24 +74,47 @@ export function createApiClient({ baseUrl, storagePrefix }: { baseUrl: string; s
 
   // One in-flight refresh shared by every request that hit a 401 at the same time.
   let refreshing: Promise<boolean> | null = null;
+  /**
+   * True when a usable token is stored, false when there is no refresh token or
+   * the server rejected it. Throws an ApiError when the outcome is unknown
+   * (offline, timeout, 429, 5xx, unreadable body): the session survives those.
+   */
   const refreshAccessToken = (): Promise<boolean> => {
     const refresh = tokens.refresh();
     if (!refresh) return Promise.resolve(false);
-    refreshing ??= fetch(`${API_BASE}/auth/refresh_token/`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ refresh }),
-    })
-      .then(async (res) => {
-        if (!res.ok) return false;
-        const data = (await res.json()) as { access: string; refresh?: string };
+    // The stored token changes under us on sign out, or when another tab rotates
+    // it (the old one is then blacklisted). Never overwrite or clear that.
+    const changed = () => tokens.refresh() !== refresh;
+    const run = async (): Promise<boolean> => {
+      if (changed()) return tokens.refresh() !== null;
+      try {
+        const res = await fetch(`${API_BASE}/auth/refresh_token/`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ refresh }),
+          signal: AbortSignal.timeout(20_000),
+        });
+        if (changed()) return tokens.refresh() !== null;
+        if (res.status === 400 || res.status === 401) return false;
+        if (!res.ok) throw await toApiError(res);
+        const data = (await res.json().catch(() => null)) as { access?: unknown; refresh?: string } | null;
+        if (typeof data?.access !== "string") {
+          throw new ApiError(res.status, "api_error", `Request failed (${res.status}). Try again.`);
+        }
+        if (changed()) return tokens.refresh() !== null;
         tokens.set(data.access, data.refresh);
         return true;
-      })
-      .catch(() => false)
-      .finally(() => {
-        refreshing = null;
-      });
+      } catch (err) {
+        if (changed()) return tokens.refresh() !== null;
+        throw err instanceof ApiError ? err : NETWORK_ERROR();
+      }
+    };
+    // The lock makes tabs take turns, so two of them never send the same token.
+    refreshing ??= Promise.resolve(
+      typeof navigator !== "undefined" && navigator.locks ? navigator.locks.request(REFRESH_KEY, run) : run()
+    ).finally(() => {
+      refreshing = null;
+    });
     return refreshing;
   };
 
@@ -105,8 +128,12 @@ export function createApiClient({ baseUrl, storagePrefix }: { baseUrl: string; s
     } catch {
       throw NETWORK_ERROR();
     }
-    if (res.status === 401 && retry && (await refreshAccessToken())) return send(path, init, false);
-    if (res.status === 401) tokens.clear();
+    if (res.status === 401 && retry) {
+      // A newer access token may already be stored by a refresh that finished first.
+      const current = tokens.access();
+      if ((current && current !== access) || (await refreshAccessToken())) return send(path, init, false);
+    }
+    if (res.status === 401 && tokens.access() === access) tokens.clear();
     if (!res.ok) throw await toApiError(res);
     return res;
   }
