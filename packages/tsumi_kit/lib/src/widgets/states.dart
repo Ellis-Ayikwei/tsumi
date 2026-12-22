@@ -40,6 +40,7 @@ class ErrorView extends StatelessWidget {
     final c = TsumiColors.of(context);
     return _Dashed(
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
           Icon(Icons.error_outline, color: c.destructive),
           const SizedBox(height: 8),

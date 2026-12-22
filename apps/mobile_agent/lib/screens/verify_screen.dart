@@ -41,7 +41,9 @@ class _VerifyScreenState extends ConsumerState<VerifyScreen> {
     // Compressed on device so uploads stay well under the 5 MB limit on slow networks.
     final file = await _picker.pickImage(source: ImageSource.camera, preferredCameraDevice: camera, maxWidth: 1600, imageQuality: 85);
     if (file == null) return null;
-    if (await file.length() > _maxBytes) {
+    final tooBig = await file.length() > _maxBytes;
+    if (!mounted) return null;
+    if (tooBig) {
       setState(() => _error = 'That photo is over 5 MB. Please retake it.');
       return null;
     }

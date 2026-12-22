@@ -237,6 +237,7 @@ class _NewErrandBodyState extends ConsumerState<_NewErrandBody> {
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(labelText: 'Short title', hintText: _titleHints[_draft.errandType], counterText: ''),
             ),
+            const SizedBox(height: 8),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(

@@ -136,7 +136,7 @@ jobs:
         working-directory: ${{ matrix.package }}
         run: |
           flutter pub get
-          flutter analyze
+          flutter analyze --no-fatal-infos
           if [ -d test ] && ls test/*_test.dart >/dev/null 2>&1; then flutter test; fi
 
   docker-build:

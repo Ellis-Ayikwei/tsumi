@@ -159,16 +159,22 @@ class _JobPreviewState extends ConsumerState<_JobPreview> {
     setState(() => _busy = true);
     final router = GoRouter.of(context);
     final navigator = Navigator.of(context);
+    final api = ref.read(apiProvider);
+    // The sheet can be swiped away mid-request: after that, ref and navigator are off limits.
     try {
-      await ref.read(apiProvider).post('/errands/${widget.job.id}/accept/');
+      await api.post('/errands/${widget.job.id}/accept/');
+      if (!mounted) return;
       invalidateErrandData(ref);
       navigator.pop();
       router.push('/jobs/${widget.job.id}');
-    } on ApiError catch (e) {
-      final taken = (e.status == 409 || e.status == 404) && !e.message.contains('active errands');
-      if (mounted) showToast(context, taken ? 'Another runner took this job.' : e.message, error: true);
-      ref.invalidate(errandsProvider(availableQuery));
-      navigator.pop();
+    } catch (e) {
+      if (!mounted) return;
+      final taken = e is ApiError && (e.status == 409 || e.status == 404) && !e.message.contains('active errands');
+      showToast(context, taken ? 'Another runner took this job.' : errorMessage(e), error: true);
+      if (e is ApiError) {
+        ref.invalidate(errandsProvider(availableQuery));
+        navigator.pop();
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
