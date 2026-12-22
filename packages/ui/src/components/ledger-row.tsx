@@ -1,10 +1,10 @@
-import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 
 import { formatDateTime } from "../lib/format";
 import { formatGhs } from "../lib/money";
 import { ENTRY_LABELS, type LedgerEntry } from "../lib/types";
 import { cn } from "../lib/utils";
+import { ArrowDownLeft, ArrowUpRight } from "./icons";
 
 /** One wallet ledger line. Links to its errand when it has one (at `${errandHref}/<id>`). */
 export function LedgerRow({ entry, errandHref }: { entry: LedgerEntry; errandHref?: string }) {

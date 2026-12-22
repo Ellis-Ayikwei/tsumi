@@ -122,7 +122,23 @@ class _Body extends ConsumerWidget {
                 ),
               ],
               if (e.status == 'open')
-                _Note('Verified runners nearby can see your errand. You will be notified when one accepts.', c),
+                Container(
+                  margin: const EdgeInsets.only(top: 20),
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(color: c.muted, borderRadius: BorderRadius.circular(TsumiRadius.input)),
+                  child: Row(
+                    children: [
+                      const RunnerLoader(height: 64),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Text(
+                          'Verified runners nearby can see your errand. You will be notified when one accepts.',
+                          style: TextStyle(color: c.mutedForeground),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               if (e.status == 'disputed')
                 _Note('Tsumi support is reviewing this errand. Your money stays held until they decide.', c),
               if (e.cancelReason.isNotEmpty) _Note('Reason: ${e.cancelReason}', c),
@@ -150,7 +166,7 @@ class _Body extends ConsumerWidget {
                                 for (final b in badges)
                                   Chip(
                                     visualDensity: VisualDensity.compact,
-                                    avatar: Icon(Icons.verified_rounded, size: 14, color: c.brand),
+                                    avatar: Icon(TsumiIcons.verified, size: 14, color: c.brand),
                                     label: Text(b.name, style: const TextStyle(fontSize: 11)),
                                     shape: const StadiumBorder(),
                                     side: BorderSide.none,
@@ -165,7 +181,7 @@ class _Body extends ConsumerWidget {
                 ),
                 if (e.contactPhone != null)
                   CircleIconButton(
-                    icon: Icons.phone_rounded,
+                    icon: TsumiIcons.phone,
                     tooltip: 'Call ${e.agent!.displayName}',
                     filled: true,
                     onPressed: () => callPhone(e.contactPhone!),
@@ -181,10 +197,15 @@ class _Body extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               for (final (i, s) in e.route.indexed)
-                _Place(
-                  s.isPickup ? Icons.trip_origin_rounded : Icons.place_rounded,
-                  '${i + 1}. ${s.address}${s.note.isEmpty ? '' : '\n${s.note}'}',
-                  s.isPickup ? c.mutedForeground : c.brand,
+                StopRow(
+                  isPickup: s.isPickup,
+                  first: i == 0,
+                  last: i == e.route.length - 1,
+                  center: 16,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Text('${i + 1}. ${s.address}${s.note.isEmpty ? '' : '\n${s.note}'}'),
+                  ),
                 ),
               if (e.description.isNotEmpty)
                 Padding(
@@ -194,7 +215,7 @@ class _Body extends ConsumerWidget {
               const Divider(height: 28),
               Row(
                 children: [
-                  Icon(Icons.verified_user_rounded, size: 18, color: c.brand),
+                  Icon(TsumiIcons.safe, size: 18, color: c.brand),
                   const SizedBox(width: 6),
                   Expanded(child: Text(moneyLabel, style: TextStyle(color: c.mutedForeground))),
                   Text(formatGhs(e.pricePesewas), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
@@ -207,7 +228,7 @@ class _Body extends ConsumerWidget {
         if (e.status == 'delivered')
           TsumiButton(
             label: 'Confirm and pay runner',
-            icon: Icons.check_rounded,
+            icon: TsumiIcons.check,
             variant: TsumiButtonVariant.brand,
             onPressed: () async {
               final done = await confirmActionSheet(
@@ -224,7 +245,7 @@ class _Body extends ConsumerWidget {
         if (e.status == 'completed' && !e.isRated && e.agent != null)
           TsumiButton(
             label: 'Rate ${e.agent!.displayName}',
-            icon: Icons.star_rounded,
+            icon: TsumiIcons.star,
             onPressed: () async {
               final rated = await showTsumiSheet<bool>(context, builder: (_) => _RateBody(errand: e, act: act));
               if ((rated ?? false) && context.mounted) showToast(context, 'Thanks for rating!');
@@ -300,23 +321,6 @@ class _Note extends StatelessWidget {
       Padding(padding: const EdgeInsets.only(top: 14), child: Text(text, style: TextStyle(color: c.mutedForeground)));
 }
 
-class _Place extends StatelessWidget {
-  const _Place(this.icon, this.text, this.color);
-
-  final IconData icon;
-  final String text;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [Icon(icon, size: 18, color: color), const SizedBox(width: 8), Expanded(child: Text(text))],
-        ),
-      );
-}
-
 class _RateBody extends StatefulWidget {
   const _RateBody({required this.errand, required this.act});
 
@@ -366,7 +370,7 @@ class _RateBodyState extends State<_RateBody> {
         ),
         StarRatingInput(value: _stars, onChanged: (s) => setState(() => _stars = s)),
         const SizedBox(height: 12),
-        TextField(controller: _comment, maxLines: 3, decoration: const InputDecoration(hintText: 'Anything to add? (optional)')),
+        TsumiField(controller: _comment, label: 'Anything to add? (optional)', maxLines: 3),
         InlineError(_error),
         const SizedBox(height: 16),
         TsumiButton(label: 'Submit rating', busy: _busy, onPressed: _stars == 0 ? null : _submit),

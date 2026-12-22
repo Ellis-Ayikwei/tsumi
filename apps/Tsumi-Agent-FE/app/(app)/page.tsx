@@ -1,7 +1,6 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, ShieldAlert, Wifi, WifiOff } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -17,6 +16,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@tsumi/ui/components/drawer";
+import { Bell, ShieldAlert, Wifi, WifiOff } from "@tsumi/ui/components/icons";
 import { AppHeader } from "@tsumi/ui/components/mobile-shell";
 import { EmptyState, ErrorState, LoadingList } from "@tsumi/ui/components/states";
 import { ApiError } from "@tsumi/ui/lib/api";

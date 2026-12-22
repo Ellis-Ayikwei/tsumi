@@ -15,6 +15,8 @@ import {
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Logo } from "@tsumi/ui/components/logo";
+import { RunnerLoader } from "@tsumi/ui/components/runner-loader";
 
 import { Button } from "@/components/ui/button";
 import { api, logout, tokens } from "@/lib/api";
@@ -66,7 +68,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [me.data, router]);
 
   if (!hasToken || !me.data?.is_staff) {
-    return <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">Loading...</div>;
+    return (
+      <div role="status" className="flex min-h-screen items-center justify-center">
+        <RunnerLoader className="h-24" />
+        <span className="sr-only">Loading</span>
+      </div>
+    );
   }
 
   const counts: Record<CountKey, number> = {
@@ -81,8 +88,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-screen flex-col md:flex-row">
       <aside className="border-b bg-muted/30 md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:border-b-0 md:border-r">
         <div className="flex items-center justify-between px-4 py-4">
-          <Link href="/" className="text-lg font-bold tracking-tight">
-            Tsumi <span className="font-normal text-muted-foreground">Admin</span>
+          <Link href="/" className="flex items-center gap-1.5 text-lg font-bold tracking-tight">
+            <Logo className="h-4 w-auto" /> <span className="font-normal text-muted-foreground">Admin</span>
           </Link>
         </div>
         <nav className="flex gap-1 overflow-x-auto px-2 pb-2 md:flex-col md:overflow-visible">

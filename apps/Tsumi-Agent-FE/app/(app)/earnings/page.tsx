@@ -1,7 +1,6 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowUpRight } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -16,6 +15,7 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from "@tsumi/ui/components/drawer";
+import { ArrowUpRight } from "@tsumi/ui/components/icons";
 import { Input } from "@tsumi/ui/components/input";
 import { Label } from "@tsumi/ui/components/label";
 import { LedgerRow } from "@tsumi/ui/components/ledger-row";
@@ -80,7 +80,7 @@ function WithdrawSheet({ balancePesewas }: { balancePesewas: number }) {
       }}
     >
       <DrawerTrigger asChild>
-        <Button size="sm" className="rounded-full bg-white text-zinc-900 hover:bg-white/90" disabled={balancePesewas < MIN_WITHDRAWAL_PESEWAS}>
+        <Button size="sm" className="rounded-full bg-white text-neutral-900 hover:bg-white/90" disabled={balancePesewas < MIN_WITHDRAWAL_PESEWAS}>
           <ArrowUpRight /> Withdraw
         </Button>
       </DrawerTrigger>
@@ -96,7 +96,7 @@ function WithdrawSheet({ balancePesewas }: { balancePesewas: number }) {
           <ChoiceChips label="Network" value={network} onChange={setNetwork} options={[...NETWORKS]} />
           <div className="grid gap-1.5">
             <Label htmlFor="momo">MoMo number</Label>
-            <Input id="momo" type="tel" className="h-12 rounded-xl" placeholder="024 123 4567" value={momo} onChange={(e) => setMomo(e.target.value)} />
+            <Input id="momo" type="tel" placeholder="024 123 4567" value={momo} onChange={(e) => setMomo(e.target.value)} />
           </div>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         </div>
@@ -127,7 +127,7 @@ export default function EarningsPage() {
     <>
       <AppHeader large title="Earnings" />
       <div className="space-y-5 px-4">
-        <section className="rounded-3xl bg-gradient-to-br from-zinc-900 via-zinc-800 to-emerald-900 p-5 text-white shadow-lg">
+        <section className="rounded-3xl bg-gradient-to-br from-neutral-900 via-neutral-800 to-emerald-900 dark:from-neutral-800 p-5 text-white shadow-lg">
           <p className="text-sm text-white/70">Available to withdraw</p>
           <p className="mt-1 text-4xl font-bold tabular-nums">{wallet.data ? formatGhs(balance) : "..."}</p>
           <div className="mt-4 flex items-center justify-between">

@@ -9,7 +9,7 @@ import { type DraftStop, type ErrandDraft, loadDraft, newStop, saveDraft } from 
 import { PlaceField } from "./place-field";
 
 const field =
-  "h-14 w-full rounded-xl bg-[var(--field)] px-4 text-[1.0625rem] text-[var(--ink)] placeholder:text-[var(--muted)] outline-none focus:bg-[var(--card)] focus:ring-2 focus:ring-[var(--ink)]";
+  "h-14 w-full rounded-lg bg-[var(--field)] px-4 text-[1.0625rem] text-[var(--ink)] placeholder:text-[var(--muted)] outline-none focus:bg-[var(--card)] focus:ring-2 focus:ring-[var(--ink)]";
 
 /**
  * The start of the errand, as on ride apps: what, from where, to where. The
@@ -112,7 +112,7 @@ export function HomeErrandForm() {
       )}
       <button
         type="submit"
-        className="h-14 w-full rounded-xl bg-[var(--brand)] text-[1.0625rem] font-semibold text-[var(--brand-fg)] transition-colors hover:bg-[var(--brand-ink)] sm:w-auto sm:px-8"
+        className="h-14 w-full rounded-lg bg-[var(--brand)] text-[1.0625rem] font-semibold text-[var(--brand-fg)] transition-colors hover:bg-[var(--brand-ink)] sm:w-auto sm:px-8"
       >
         Continue
       </button>

@@ -1,7 +1,6 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell } from "lucide-react";
 import Link from "next/link";
 import { useEffect } from "react";
 
@@ -9,6 +8,7 @@ import type { ApiClient } from "../lib/api";
 import { formatDateTime } from "../lib/format";
 import type { NotificationPage } from "../lib/types";
 import { cn } from "../lib/utils";
+import { Bell } from "./icons";
 import { AppHeader } from "./mobile-shell";
 import { EmptyState, ErrorState, LoadingList } from "./states";
 

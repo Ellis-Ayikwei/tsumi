@@ -1,7 +1,6 @@
-import { AlertTriangle, CheckCircle2, CircleDot, Clock, RotateCcw, XCircle } from "lucide-react";
-
 import { humanize } from "../lib/format";
 import { Badge, type BadgeProps } from "./badge";
+import { AlertTriangle, CheckCircle2, CircleDot, Clock, RotateCcw, XCircle } from "./icons";
 
 type Tone = NonNullable<BadgeProps["variant"]>;
 
@@ -28,7 +27,7 @@ const TONES: Record<string, { variant: Tone; Icon: typeof CircleDot; label?: str
 export function StatusBadge({ status, labels }: { status: string; labels?: Record<string, string> }) {
   const tone = TONES[status] ?? { variant: "outline" as Tone, Icon: CircleDot };
   return (
-    <Badge variant={tone.variant} className="rounded-full">
+    <Badge variant={tone.variant} className="shrink-0 whitespace-nowrap rounded-full">
       <tone.Icon aria-hidden />
       {labels?.[status] ?? tone.label ?? humanize(status)}
     </Badge>

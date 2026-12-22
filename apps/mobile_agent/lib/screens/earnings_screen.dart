@@ -56,7 +56,7 @@ class _EarningsScreenState extends ConsumerState<EarningsScreen> {
                   ),
                   TsumiButton(
                     label: 'Withdraw',
-                    icon: Icons.north_east_rounded,
+                    icon: TsumiIcons.moneyOut,
                     small: true,
                     variant: TsumiButtonVariant.light,
                     onPressed: balance < _minWithdrawalPesewas
@@ -200,11 +200,7 @@ class _WithdrawBodyState extends ConsumerState<_WithdrawBody> {
           onChanged: (n) => setState(() => _network = n),
         ),
         const SizedBox(height: 12),
-        TextField(
-          controller: _momo,
-          keyboardType: TextInputType.phone,
-          decoration: const InputDecoration(labelText: 'MoMo number', hintText: '024 123 4567'),
-        ),
+        TsumiField(controller: _momo, label: 'MoMo number', hint: '024 123 4567', keyboardType: TextInputType.phone),
         InlineError(_error),
         const SizedBox(height: 20),
         TsumiButton(

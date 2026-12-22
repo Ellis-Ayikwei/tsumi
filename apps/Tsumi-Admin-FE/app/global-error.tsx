@@ -15,7 +15,7 @@ export default function GlobalError({ reset }: { error: Error; reset: () => void
           button { min-height: 48px; padding: 0 24px; border: 0; border-radius: 12px; font: inherit; font-weight: 600;
                    cursor: pointer; background: #18181b; color: #fff; }
           @media (prefers-color-scheme: dark) {
-            body { background: #09090b; color: #fafafa; }
+            body { background: #141414; color: #fafafa; }
             button { background: #fafafa; color: #18181b; }
           }
         `}</style>

@@ -9,6 +9,22 @@ export default {
   darkMode: "class",
   theme: {
     extend: {
+      // Neutral greys; 800 to 950 are the charcoals dark mode is built from.
+      colors: {
+        gray: {
+          50: "#f8f8f8",
+          100: "#f3f3f3",
+          200: "#e8e8e8",
+          300: "#d1d1d1",
+          400: "#ababab",
+          500: "#737373",
+          600: "#545454",
+          700: "#3d3d3d",
+          800: "#2e2e2e",
+          900: "#1f1f1f",
+          950: "#141414",
+        },
+      },
       fontFamily: {
        sans: ["var(--font-space-grotesk)", "system-ui", "sans-serif"],
       },

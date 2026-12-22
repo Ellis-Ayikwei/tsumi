@@ -1,8 +1,8 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Home, ListChecks, User, Wallet } from "lucide-react";
 
+import { Home, ListChecks, User, Wallet } from "@tsumi/ui/components/icons";
 import { MobileShell } from "@tsumi/ui/components/mobile-shell";
 import { SessionGate } from "@tsumi/ui/components/session-gate";
 import type { Errand, Page } from "@tsumi/ui/lib/types";

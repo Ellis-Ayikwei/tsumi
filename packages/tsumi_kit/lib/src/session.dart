@@ -36,7 +36,8 @@ class SessionController extends ChangeNotifier {
   /// the app stays on the splash screen instead of signing the user out.
   ApiError? get restoreError => _restoreError;
 
-  Future<void> restore() async {
+  /// Checks the stored session. Finishes no earlier than [hold], which lets the splash play out.
+  Future<void> restore({Future<void>? hold}) async {
     if (_restoring) return;
     _restoring = true;
     _restoreError = null;
@@ -63,6 +64,7 @@ class SessionController extends ChangeNotifier {
       _user = null;
       _ready = true;
     }
+    await hold;
     _restoring = false;
     notifyListeners();
   }

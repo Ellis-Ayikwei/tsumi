@@ -1,6 +1,6 @@
-import { ChevronRight, MapPin } from "lucide-react";
 import Link from "next/link";
 
+import { ChevronRight, MapPin } from "@tsumi/ui/components/icons";
 import { StatusBadge } from "@tsumi/ui/components/status-badge";
 import { formatDateTime } from "@tsumi/ui/lib/format";
 import { formatGhs } from "@tsumi/ui/lib/money";

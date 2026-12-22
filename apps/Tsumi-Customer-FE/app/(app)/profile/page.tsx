@@ -1,7 +1,6 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Bell, ChevronRight, LifeBuoy, LogOut, Pencil, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -17,6 +16,7 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from "@tsumi/ui/components/drawer";
+import { Bell, ChevronRight, Headset, LogOut, Pencil, Wallet } from "@tsumi/ui/components/icons";
 import { Input } from "@tsumi/ui/components/input";
 import { Label } from "@tsumi/ui/components/label";
 import { AppHeader } from "@tsumi/ui/components/mobile-shell";
@@ -76,7 +76,6 @@ function EditProfileSheet({ user }: { user: SessionUser }) {
               <Input
                 id={key}
                 type={type}
-                className="h-12 rounded-xl"
                 value={form[key]}
                 onChange={(e) => setForm({ ...form, [key]: e.target.value })}
               />
@@ -102,7 +101,7 @@ export default function ProfilePage() {
   const links = [
     { href: "/wallet", label: "Wallet", Icon: Wallet },
     { href: "/notifications", label: "Notifications", Icon: Bell },
-    { href: "mailto:support@tsumi.app", label: "Help and support", Icon: LifeBuoy },
+    { href: "mailto:support@tsumi.app", label: "Help and support", Icon: Headset },
   ];
 
   return (
@@ -127,7 +126,7 @@ export default function ProfilePage() {
         <section className="divide-y rounded-3xl border bg-card shadow-sm">
           {links.map(({ href, label, Icon }) => (
             <Link key={href} href={href} className="flex items-center gap-3 px-5 py-4">
-              <Icon className="h-5 w-5 text-muted-foreground" aria-hidden />
+              <Icon className="h-5 w-5" aria-hidden />
               <span className="flex-1">{label}</span>
               <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden />
             </Link>

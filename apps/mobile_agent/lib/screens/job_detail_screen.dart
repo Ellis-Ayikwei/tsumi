@@ -101,7 +101,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
               ),
               if (j.contactPhone != null)
                 CircleIconButton(
-                  icon: Icons.phone_rounded,
+                  icon: TsumiIcons.phone,
                   tooltip: 'Call ${j.customer.displayName}',
                   filled: true,
                   onPressed: () => callPhone(j.contactPhone!),
@@ -116,12 +116,17 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               for (final (i, s) in j.route.indexed)
-                _Stop('${i + 1}. ${s.isPickup ? 'Pickup' : 'Drop-off'}', s.address, s.point, s.isPickup ? c.mutedForeground : c.brand,
-                    note: s.note),
+                StopRow(
+                  isPickup: s.isPickup,
+                  first: i == 0,
+                  last: i == j.route.length - 1,
+                  center: 18,
+                  child: _Stop('${i + 1}. ${s.isPickup ? 'Pickup' : 'Drop-off'}', s.address, s.point, note: s.note),
+                ),
               if (j.route.length > 1)
                 TextButton.icon(
                   onPressed: () => openRoute(j.route),
-                  icon: const Icon(Icons.navigation_rounded),
+                  icon: const Icon(TsumiIcons.navigate),
                   label: const Text('Directions for the whole route'),
                 ),
               if (j.description.isNotEmpty) ...[
@@ -135,7 +140,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
         if (j.status == 'accepted') ...[
           TsumiButton(
             label: 'Start errand',
-            icon: Icons.play_arrow_rounded,
+            icon: TsumiIcons.start,
             variant: TsumiButtonVariant.brand,
             busy: _starting,
             onPressed: _start,
@@ -163,7 +168,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
         if (j.status == 'in_progress')
           TsumiButton(
             label: 'Mark as delivered',
-            icon: Icons.check_circle_rounded,
+            icon: TsumiIcons.done,
             variant: TsumiButtonVariant.brand,
             onPressed: () async {
               final done = await confirmActionSheet(
@@ -183,7 +188,7 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
             decoration: BoxDecoration(color: c.muted, borderRadius: BorderRadius.circular(18)),
             child: Row(
               children: [
-                Icon(Icons.hourglass_top_rounded, color: c.mutedForeground),
+                Icon(TsumiIcons.waiting, color: c.mutedForeground),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -214,23 +219,20 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
 }
 
 class _Stop extends StatelessWidget {
-  const _Stop(this.label, this.address, this.point, this.color, {this.note = ''});
+  const _Stop(this.label, this.address, this.point, {this.note = ''});
 
   final String label;
   final String address;
   final GeoPoint? point;
-  final Color color;
   final String note;
 
   @override
   Widget build(BuildContext context) {
     final c = TsumiColors.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
-          Icon(Icons.place_rounded, color: color),
-          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -241,7 +243,7 @@ class _Stop extends StatelessWidget {
               ],
             ),
           ),
-          CircleIconButton(icon: Icons.navigation_rounded, tooltip: 'Directions to $label', onPressed: () => openMaps(address, point)),
+          CircleIconButton(icon: TsumiIcons.navigate, tooltip: 'Directions to $label', onPressed: () => openMaps(address, point)),
         ],
       ),
     );

@@ -8,6 +8,7 @@ import { ApiError, type ApiClient } from "../lib/api";
 import { Button } from "./button";
 import { Input } from "./input";
 import { Label } from "./label";
+import { Logo } from "./logo";
 
 /** Login and sign-up screen shared by the customer and agent apps. */
 export function AuthScreen({
@@ -57,16 +58,14 @@ export function AuthScreen({
   const field = (id: keyof typeof form, label: string, props: React.ComponentProps<typeof Input> = {}) => (
     <div className="grid gap-1.5">
       <Label htmlFor={id}>{label}</Label>
-      <Input id={id} value={form[id]} onChange={set(id)} className="h-12 rounded-xl" {...props} />
+      <Input id={id} value={form[id]} onChange={set(id)} {...props} />
     </div>
   );
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-6 pb-safe pt-safe">
       <div className="flex flex-1 flex-col justify-end pb-8 pt-16">
-        <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-2xl font-bold text-primary-foreground">
-          T
-        </div>
+        <Logo className="mb-8 h-7 w-auto self-start" />
         <h1 className="text-4xl font-bold tracking-tight">{heading}</h1>
         <p className="mt-2 text-muted-foreground">{tagline}</p>
       </div>

@@ -15,7 +15,7 @@ ThemeData tsumiTheme(Brightness brightness) {
   );
   final inputBorder = OutlineInputBorder(
     borderRadius: BorderRadius.circular(TsumiRadius.input),
-    borderSide: BorderSide(color: c.border),
+    borderSide: const BorderSide(color: Colors.transparent, width: 2),
   );
   return base.copyWith(
     scaffoldBackgroundColor: c.background,
@@ -58,18 +58,20 @@ ThemeData tsumiTheme(Brightness brightness) {
       foregroundColor: c.foreground,
       titleTextStyle: text.titleLarge?.copyWith(fontSize: 20, fontWeight: FontWeight.w600),
     ),
+    listTileTheme: ListTileThemeData(iconColor: c.foreground),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: c.muted.withAlpha(102),
+      fillColor: WidgetStateColor.resolveWith((states) => states.contains(WidgetState.focused) ? c.background : c.muted),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       border: inputBorder,
       enabledBorder: inputBorder,
-      focusedBorder: inputBorder.copyWith(borderSide: BorderSide(color: c.primary, width: 1.5)),
-      errorBorder: inputBorder.copyWith(borderSide: BorderSide(color: c.destructive)),
+      focusedBorder: inputBorder.copyWith(borderSide: BorderSide(color: c.primary, width: 2)),
+      errorBorder: inputBorder.copyWith(borderSide: BorderSide(color: c.destructive, width: 2)),
+      focusedErrorBorder: inputBorder.copyWith(borderSide: BorderSide(color: c.destructive, width: 2)),
       hintStyle: TextStyle(color: c.mutedForeground),
     ),
     bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: c.background,
+      backgroundColor: c.card,
       surfaceTintColor: Colors.transparent,
       showDragHandle: true,
       dragHandleColor: c.muted,

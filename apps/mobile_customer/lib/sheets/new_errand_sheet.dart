@@ -223,7 +223,7 @@ class _NewErrandBodyState extends ConsumerState<_NewErrandBody> {
   @override
   Widget build(BuildContext context) {
     final c = TsumiColors.of(context);
-    const titles = ['What do you need?', 'Where to?', 'Set your price'];
+    const titles = ['What do you need?', 'Where should we go?', 'Set your price'];
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -235,7 +235,7 @@ class _NewErrandBodyState extends ConsumerState<_NewErrandBody> {
               ? null
               : IconButton(
                   tooltip: 'Previous step',
-                  icon: const Icon(Icons.arrow_back_rounded),
+                  icon: const Icon(TsumiIcons.back),
                   onPressed: () => setState(() => _step--),
                 ),
         ),
@@ -277,7 +277,7 @@ class _NewErrandBodyState extends ConsumerState<_NewErrandBody> {
                   TsumiButton(
                     small: true,
                     label: 'Top up ${formatGhs(_shortfall!)} and post',
-                    icon: Icons.add_rounded,
+                    icon: TsumiIcons.plus,
                     onPressed: _topUpAndPost,
                   ),
                 ],
@@ -309,11 +309,12 @@ class _NewErrandBodyState extends ConsumerState<_NewErrandBody> {
               onChanged: _setType,
             ),
             const SizedBox(height: 16),
-            TextField(
+            TsumiField(
               controller: _title,
               maxLength: 200,
               textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(labelText: 'Short title', hintText: _titleHints[_draft.errandType], counterText: ''),
+              label: 'Short title',
+              hint: _titleHints[_draft.errandType],
             ),
             const SizedBox(height: 8),
             SingleChildScrollView(
@@ -329,16 +330,13 @@ class _NewErrandBodyState extends ConsumerState<_NewErrandBody> {
               ),
             ),
             const SizedBox(height: 12),
-            TextField(
+            TsumiField(
               controller: _notes,
               minLines: 3,
               maxLines: 5,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Details for your runner (optional)',
-                hintText: 'Item list, who to ask for, gate colour...',
-                alignLabelWithHint: true,
-              ),
+              label: 'Details for your runner (optional)',
+              hint: 'Item list, who to ask for, gate colour...',
             ),
           ],
         );
@@ -362,17 +360,17 @@ class _NewErrandBodyState extends ConsumerState<_NewErrandBody> {
                           Expanded(child: Text('Stop ${i + 1}', style: const TextStyle(fontWeight: FontWeight.w700))),
                           IconButton(
                             tooltip: 'Move stop ${i + 1} up',
-                            icon: const Icon(Icons.arrow_upward_rounded),
+                            icon: const Icon(TsumiIcons.up),
                             onPressed: i == 0 ? null : () => _moveStop(i, -1),
                           ),
                           IconButton(
                             tooltip: 'Move stop ${i + 1} down',
-                            icon: const Icon(Icons.arrow_downward_rounded),
+                            icon: const Icon(TsumiIcons.down),
                             onPressed: i == _draft.stops.length - 1 ? null : () => _moveStop(i, 1),
                           ),
                           IconButton(
                             tooltip: 'Remove stop ${i + 1}',
-                            icon: const Icon(Icons.close_rounded),
+                            icon: const Icon(TsumiIcons.close),
                             onPressed: () => _removeStop(stop),
                           ),
                         ],
@@ -388,49 +386,40 @@ class _NewErrandBodyState extends ConsumerState<_NewErrandBody> {
                       ),
                       const SizedBox(height: 10),
                     ],
-                    TextField(
+                    TsumiField(
                       controller: _stopFields[stop.id]!.address,
                       focusNode: _stopFields[stop.id]!.addressFocus,
                       maxLength: 500,
                       textCapitalization: TextCapitalization.words,
-                      decoration: InputDecoration(
-                        labelText: stop.kind == 'dropoff'
-                            ? 'Drop-off'
-                            : pickupNeeded || many || stop.added
-                                ? 'Pickup'
-                                : 'Pickup (optional)',
-                        hintText: stop.kind == 'pickup' ? 'e.g. Osu, Oxford Street' : 'e.g. East Legon, American House',
-                        counterText: '',
-                        errorText: _stopErrorId == stop.id ? _stopError : null,
-                        errorMaxLines: 3,
-                        prefixIcon: stop.kind == 'pickup'
-                            ? Icon(Icons.trip_origin_rounded, color: c.mutedForeground)
-                            : Icon(Icons.place_rounded, color: c.brand),
-                        suffixIcon: stop.note.isNotEmpty || _openNotes.contains(stop.id)
-                            ? null
-                            : IconButton(
-                                tooltip: 'Add a note for stop ${i + 1}',
-                                icon: const Icon(Icons.note_add_outlined),
-                                onPressed: () {
-                                  setState(() => _openNotes.add(stop.id));
-                                  WidgetsBinding.instance
-                                      .addPostFrameCallback((_) => _stopFields[stop.id]?.noteFocus.requestFocus());
-                                },
-                              ),
-                      ),
+                      label: stop.kind == 'dropoff'
+                          ? 'Drop-off'
+                          : pickupNeeded || many || stop.added
+                              ? 'Pickup'
+                              : 'Pickup (optional)',
+                      hint: stop.kind == 'pickup' ? 'e.g. Osu, Oxford Street' : 'e.g. East Legon, American House',
+                      error: _stopErrorId == stop.id ? _stopError : null,
+                      prefix: Center(widthFactor: 1, child: StopMark(isPickup: stop.kind == 'pickup')),
+                      suffix: stop.note.isNotEmpty || _openNotes.contains(stop.id)
+                          ? null
+                          : IconButton(
+                              tooltip: 'Add a note for stop ${i + 1}',
+                              icon: const Icon(TsumiIcons.addNote),
+                              onPressed: () {
+                                setState(() => _openNotes.add(stop.id));
+                                WidgetsBinding.instance
+                                    .addPostFrameCallback((_) => _stopFields[stop.id]?.noteFocus.requestFocus());
+                              },
+                            ),
                     ),
                     if (stop.note.isNotEmpty || _openNotes.contains(stop.id)) ...[
                       const SizedBox(height: 8),
-                      TextField(
+                      TsumiField(
                         controller: _stopFields[stop.id]!.note,
                         focusNode: _stopFields[stop.id]!.noteFocus,
                         maxLength: 255,
                         textCapitalization: TextCapitalization.sentences,
-                        decoration: InputDecoration(
-                          labelText: 'Note for stop ${i + 1} (optional)',
-                          hintText: 'Who to ask for, gate colour...',
-                          counterText: '',
-                        ),
+                        label: 'Note for stop ${i + 1} (optional)',
+                        hint: 'Who to ask for, gate colour...',
                       ),
                     ],
                   ],
@@ -439,7 +428,7 @@ class _NewErrandBodyState extends ConsumerState<_NewErrandBody> {
             if (_draft.stops.length < maxStops)
               TsumiButton(
                 label: 'Add a stop',
-                icon: Icons.add_rounded,
+                icon: TsumiIcons.plus,
                 small: true,
                 variant: TsumiButtonVariant.outline,
                 onPressed: _addStop,
@@ -460,7 +449,7 @@ class _NewErrandBodyState extends ConsumerState<_NewErrandBody> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.verified_user_rounded, color: c.brand),
+                  Icon(TsumiIcons.safe, color: c.brand),
                   const SizedBox(width: 10),
                   const Expanded(
                     child: Text(

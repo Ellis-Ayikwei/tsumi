@@ -1,6 +1,5 @@
-import { MapPin } from "lucide-react";
-
 import { StatusBadge } from "@tsumi/ui/components/status-badge";
+import { StopMarker } from "@tsumi/ui/components/stop-marker";
 import { formatDateTime, humanize } from "@tsumi/ui/lib/format";
 import { formatGhs } from "@tsumi/ui/lib/money";
 import type { Errand } from "@tsumi/ui/lib/types";
@@ -28,16 +27,18 @@ export function JobCard({ job, showStatus = false }: { job: Errand; showStatus?:
           <p className="text-[11px] text-muted-foreground">you earn</p>
         </div>
       </div>
-      <div className="space-y-1 text-sm">
+      <div className="text-sm">
         {job.pickup_address && (
-          <p className="flex items-center gap-2 truncate">
-            <MapPin className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden /> {job.pickup_address}
-          </p>
+          <div className="flex gap-3">
+            <StopMarker kind="pickup" center={14} first last={!job.dropoff_address} />
+            <p className="truncate py-1">{job.pickup_address}</p>
+          </div>
         )}
         {job.dropoff_address && (
-          <p className="flex items-center gap-2 truncate">
-            <MapPin className="h-4 w-4 shrink-0 text-brand" aria-hidden /> {job.dropoff_address}
-          </p>
+          <div className="flex gap-3">
+            <StopMarker kind="dropoff" center={14} first={!job.pickup_address} last />
+            <p className="truncate py-1">{job.dropoff_address}</p>
+          </div>
         )}
         {job.stops.length > 2 && (
           <p className="pl-6 text-xs text-muted-foreground">

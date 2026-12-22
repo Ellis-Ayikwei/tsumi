@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { Logo } from "@tsumi/ui/components/logo";
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -34,7 +36,9 @@ export default function LoginPage() {
     <div className="flex min-h-screen items-center justify-center px-4">
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle className="text-xl">Tsumi Admin</CardTitle>
+          <CardTitle className="flex items-baseline gap-2 text-xl">
+            <Logo className="h-5 w-auto" /> <span className="font-normal text-muted-foreground">Admin</span>
+          </CardTitle>
           <CardDescription>Sign in with your staff account.</CardDescription>
         </CardHeader>
         <CardContent>

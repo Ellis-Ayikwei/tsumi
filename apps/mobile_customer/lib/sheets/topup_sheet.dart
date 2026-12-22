@@ -172,10 +172,10 @@ class _StatusBodyState extends ConsumerState<_StatusBody> with WidgetsBindingObs
     final status = _deposit?.status ?? 'pending';
     final timedOut = _pending && _slow;
     final (IconData icon, Color color, String title, String body) = switch (status) {
-      'succeeded' => (Icons.check_circle_rounded, c.brand, 'Wallet topped up', '${formatGhs(_deposit!.amountPesewas)} is now in your wallet.'),
-      'failed' => (Icons.cancel_rounded, c.destructive, "Payment didn't go through", 'No money was added. If you were charged, your provider reverses it.'),
-      _ when timedOut => (Icons.schedule_rounded, c.mutedForeground, 'Still confirming', 'Your wallet updates automatically once Paystack confirms.'),
-      _ => (Icons.schedule_rounded, c.mutedForeground, 'Confirming your payment', 'Finish paying in the Paystack window. This updates by itself.'),
+      'succeeded' => (TsumiIcons.done, c.brand, 'Wallet topped up', '${formatGhs(_deposit!.amountPesewas)} is now in your wallet.'),
+      'failed' => (TsumiIcons.failed, c.destructive, "Payment didn't go through", 'No money was added. If you were charged, your provider reverses it.'),
+      _ when timedOut => (TsumiIcons.clock, c.mutedForeground, 'Still confirming', 'Your wallet updates automatically once Paystack confirms.'),
+      _ => (TsumiIcons.clock, c.mutedForeground, 'Confirming your payment', 'Finish paying in the Paystack window. This updates by itself.'),
     };
     return Column(
       mainAxisSize: MainAxisSize.min,

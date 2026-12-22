@@ -2,8 +2,9 @@
 
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { Mail, Phone, MapPin, MessageCircle, Send, Clock } from "lucide-react";
+import { Mail, Phone, MapPin, MessageCircle, Send, Clock } from "@tsumi/ui/components/icons";
 import { useState } from "react";
+import { Logo } from "@tsumi/ui/components/logo";
 
 export default function ContactPage() {
   const [formData, setFormData] = useState({
@@ -26,7 +27,9 @@ export default function ContactPage() {
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <Link href="/">
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Tsumi</h1>
+              <h1 className="flex items-center text-gray-900 dark:text-white">
+                <Logo className="h-5 w-auto" />
+              </h1>
             </Link>
             <Link
               href="/"
@@ -131,7 +134,7 @@ export default function ContactPage() {
                         type="text"
                         value={formData.name}
                         onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                        className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-gray-900 dark:focus:ring-white text-gray-900 dark:text-white"
+                        className="w-full px-4 py-3 bg-gray-100 dark:bg-gray-800 border-2 border-transparent rounded-lg transition-colors focus:outline-none focus:border-gray-900 focus:bg-white dark:focus:border-white dark:focus:bg-gray-950 text-gray-900 dark:text-white"
                         required
                       />
                     </div>
@@ -144,7 +147,7 @@ export default function ContactPage() {
                         type="email"
                         value={formData.email}
                         onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                        className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-gray-900 dark:focus:ring-white text-gray-900 dark:text-white"
+                        className="w-full px-4 py-3 bg-gray-100 dark:bg-gray-800 border-2 border-transparent rounded-lg transition-colors focus:outline-none focus:border-gray-900 focus:bg-white dark:focus:border-white dark:focus:bg-gray-950 text-gray-900 dark:text-white"
                         required
                       />
                     </div>
@@ -158,7 +161,7 @@ export default function ContactPage() {
                       type="text"
                       value={formData.subject}
                       onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                      className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-gray-900 dark:focus:ring-white text-gray-900 dark:text-white"
+                      className="w-full px-4 py-3 bg-gray-100 dark:bg-gray-800 border-2 border-transparent rounded-lg transition-colors focus:outline-none focus:border-gray-900 focus:bg-white dark:focus:border-white dark:focus:bg-gray-950 text-gray-900 dark:text-white"
                       required
                     />
                   </div>
@@ -171,7 +174,7 @@ export default function ContactPage() {
                       value={formData.message}
                       onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                       rows={6}
-                      className="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-gray-900 dark:focus:ring-white text-gray-900 dark:text-white resize-none"
+                      className="w-full px-4 py-3 bg-gray-100 dark:bg-gray-800 border-2 border-transparent rounded-lg transition-colors focus:outline-none focus:border-gray-900 focus:bg-white dark:focus:border-white dark:focus:bg-gray-950 text-gray-900 dark:text-white resize-none"
                       required
                     />
                   </div>

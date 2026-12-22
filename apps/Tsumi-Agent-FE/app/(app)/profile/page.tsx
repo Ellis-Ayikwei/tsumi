@@ -1,12 +1,12 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BadgeCheck, Bell, ChevronRight, LifeBuoy, LogOut, ShieldCheck, Star, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@tsumi/ui/components/button";
 import { ChangePasswordSheet } from "@tsumi/ui/components/change-password-sheet";
+import { BadgeCheck, Bell, ChevronRight, Headset, LogOut, ShieldCheck, Star, Wallet } from "@tsumi/ui/components/icons";
 import { AppHeader } from "@tsumi/ui/components/mobile-shell";
 import { useSession } from "@tsumi/ui/components/session-gate";
 import { StatusBadge } from "@tsumi/ui/components/status-badge";
@@ -30,7 +30,7 @@ export default function ProfilePage() {
     { href: "/verify", label: "Identity verification", Icon: ShieldCheck },
     { href: "/earnings", label: "Earnings and withdrawals", Icon: Wallet },
     { href: "/notifications", label: "Notifications", Icon: Bell },
-    { href: "mailto:agents@tsumi.app", label: "Runner support", Icon: LifeBuoy },
+    { href: "mailto:agents@tsumi.app", label: "Runner support", Icon: Headset },
   ];
 
   return (
@@ -58,7 +58,7 @@ export default function ProfilePage() {
             </div>
             <div>
               <p className="flex items-center justify-center gap-1 text-xl font-bold tabular-nums">
-                <Star className="h-4 w-4 fill-amber-400 text-amber-400" aria-hidden />
+                <Star className="h-4 w-4 text-amber-400" aria-hidden />
                 {formatRating(stats?.avg_rating_centi)}
               </p>
               <p className="text-xs text-muted-foreground">{stats?.ratings_count ?? 0} ratings</p>
@@ -88,7 +88,7 @@ export default function ProfilePage() {
         <section className="divide-y rounded-3xl border bg-card shadow-sm">
           {links.map(({ href, label, Icon }) => (
             <Link key={href} href={href} className="flex items-center gap-3 px-5 py-4">
-              <Icon className="h-5 w-5 text-muted-foreground" aria-hidden />
+              <Icon className="h-5 w-5" aria-hidden />
               <span className="flex-1">{label}</span>
               <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden />
             </Link>

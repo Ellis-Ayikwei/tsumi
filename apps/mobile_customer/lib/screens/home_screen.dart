@@ -42,7 +42,7 @@ class HomeScreen extends ConsumerWidget {
             subtitle: 'What can we run for you today?',
             actions: [
               CircleIconButton(
-                icon: Icons.notifications_none_rounded,
+                icon: TsumiIcons.bell,
                 tooltip: 'Notifications',
                 showDot: unread > 0,
                 onPressed: () => context.push('/notifications'),
@@ -69,7 +69,7 @@ class HomeScreen extends ConsumerWidget {
                         padding: const EdgeInsets.only(top: 4),
                         child: Row(
                           children: [
-                            const Icon(Icons.verified_user_rounded, size: 14, color: Colors.white70),
+                            const Icon(TsumiIcons.safe, size: 14, color: Colors.white70),
                             const SizedBox(width: 4),
                             Text(
                               '${formatGhs(wallet.value!.heldInEscrowPesewas)} held safely for your errands',
@@ -81,7 +81,7 @@ class HomeScreen extends ConsumerWidget {
                     const SizedBox(height: 16),
                     TsumiButton(
                       label: 'Top up',
-                      icon: Icons.add_rounded,
+                      icon: TsumiIcons.plus,
                       small: true,
                       variant: TsumiButtonVariant.light,
                       onPressed: () => showTopUpSheet(context),
@@ -136,7 +136,7 @@ class HomeScreen extends ConsumerWidget {
                         hint: 'Post one and a verified runner picks it up.',
                         action: TsumiButton(
                           label: 'New errand',
-                          icon: Icons.add_rounded,
+                          icon: TsumiIcons.plus,
                           small: true,
                           onPressed: () => _newErrand(context),
                         ),
@@ -163,7 +163,7 @@ class HomeScreen extends ConsumerWidget {
               foregroundColor: c.primaryForeground,
               shape: const CircleBorder(),
               onPressed: () => _newErrand(context),
-              child: const Icon(Icons.add_rounded, size: 28),
+              child: const Icon(TsumiIcons.plus, size: 28),
             ),
           ),
         ],

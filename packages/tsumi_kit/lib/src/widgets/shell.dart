@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../session.dart';
 import '../theme/tokens.dart';
+import 'logo.dart';
 import 'states.dart';
 
 class NavItem {
@@ -107,17 +108,17 @@ class _NavButton extends StatelessWidget {
   }
 }
 
-/// Redirect rule shared by both apps: splash until restored, login when signed out.
+/// Redirect rule shared by both apps: splash until restore() has finished, login when signed out.
 String? sessionRedirect(SessionController session, GoRouterState state) {
   final location = state.matchedLocation;
   final onAuthPage = location == '/login' || location == '/signup';
-  if (!session.ready) return location == '/splash' ? null : '/splash';
+  if (!session.ready || session.restoring) return location == '/splash' ? null : '/splash';
   if (!session.signedIn) return onAuthPage ? null : '/login';
   if (onAuthPage || location == '/splash') return '/';
   return null;
 }
 
-/// Spinner while the stored session is checked; the error and a retry when it could not be.
+/// The logo's entrance while the stored session is checked; the error and a retry when it could not be.
 class SplashScreen extends ConsumerWidget {
   const SplashScreen({super.key});
 
@@ -128,7 +129,7 @@ class SplashScreen extends ConsumerWidget {
     return Scaffold(
       body: Center(
         child: error == null || session.restoring
-            ? const CircularProgressIndicator.adaptive()
+            ? const TsumiLogoIntro(height: 40)
             : Padding(
                 padding: const EdgeInsets.all(24),
                 child: ErrorView(error: error, onRetry: session.restore),

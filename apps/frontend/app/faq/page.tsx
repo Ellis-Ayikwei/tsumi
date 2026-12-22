@@ -2,8 +2,9 @@
 
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { Search, ChevronDown } from "lucide-react";
+import { Search, ChevronDown } from "@tsumi/ui/components/icons";
 import { useState } from "react";
+import { Logo } from "@tsumi/ui/components/logo";
 
 export default function FAQPage() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -137,7 +138,9 @@ export default function FAQPage() {
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <Link href="/">
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Tsumi</h1>
+              <h1 className="flex items-center text-gray-900 dark:text-white">
+                <Logo className="h-5 w-auto" />
+              </h1>
             </Link>
             <Link
               href="/support"

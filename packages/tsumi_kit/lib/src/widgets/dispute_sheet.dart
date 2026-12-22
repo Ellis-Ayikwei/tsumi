@@ -5,6 +5,7 @@ import '../api/models.dart';
 import '../money.dart';
 import 'buttons.dart';
 import 'controls.dart';
+import 'field.dart';
 import 'sheets.dart';
 
 const _reasons = [
@@ -87,11 +88,12 @@ class _DisputeBodyState extends State<_DisputeBody> {
         ),
         ChoicePills<String>(options: reasons, value: _reason, onChanged: (r) => setState(() => _reason = r)),
         const SizedBox(height: 14),
-        TextField(
+        TsumiField(
           controller: _description,
+          label: 'What happened',
+          hint: 'Dates, amounts and anything the runner or customer said',
           minLines: 3,
           maxLines: 6,
-          decoration: const InputDecoration(hintText: 'Tell us what happened'),
         ),
         InlineError(_error),
         const SizedBox(height: 16),

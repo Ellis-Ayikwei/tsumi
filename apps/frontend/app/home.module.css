@@ -1,19 +1,19 @@
 /*
- * Home page tokens, in the site's original monochrome palette (Tailwind grays).
+ * Home page tokens, in neutral greys; dark is charcoal, matching packages/ui.
  * Light is the base; the html.dark class from next-themes swaps every token.
  */
 .page {
   --paper: #ffffff; /* white */
-  --surface: #f9fafb; /* gray-50: alternating sections */
+  --surface: #f8f8f8;
   --card: #ffffff;
-  --field: #f3f4f6; /* gray-100 */
-  --ink: #111827; /* gray-900 */
-  --muted: #4b5563; /* gray-600 */
-  --line: #e5e7eb; /* gray-200 */
-  --brand: #111827; /* primary action: gray-900 */
-  --brand-ink: #1f2937; /* gray-800 hover */
+  --field: #f3f3f3;
+  --ink: #141414;
+  --muted: #545454;
+  --line: #e8e8e8;
+  --brand: #141414;
+  --brand-ink: #2e2e2e;
   --brand-fg: #ffffff;
-  --band: #111827; /* runner section */
+  --band: #141414;
   --band-fg: #ffffff;
   --hero-from: #eff6ff; /* blue-50 */
   --hero-to: #faf5ff; /* purple-50 */
@@ -23,20 +23,20 @@
 }
 
 :global(.dark) .page {
-  --paper: #000000;
-  --surface: #030712; /* gray-950 */
-  --card: #111827; /* gray-900 */
-  --field: #1f2937; /* gray-800 */
-  --ink: #ffffff;
-  --muted: #9ca3af; /* gray-400 */
-  --line: #1f2937; /* gray-800 */
-  --brand: #ffffff;
-  --brand-ink: #e5e7eb; /* gray-200 hover */
-  --brand-fg: #111827;
-  --band: #111827;
+  --paper: #141414;
+  --surface: #1a1a1a;
+  --card: #1f1f1f;
+  --field: #2e2e2e;
+  --ink: #f5f5f5;
+  --muted: #ababab;
+  --line: #333333;
+  --brand: #f5f5f5;
+  --brand-ink: #e8e8e8;
+  --brand-fg: #141414;
+  --band: #1f1f1f;
   --band-fg: #ffffff;
-  --hero-from: #000000;
-  --hero-to: #000000;
+  --hero-from: #141414;
+  --hero-to: #141414;
 }
 
 .header {
@@ -47,7 +47,7 @@
   background: linear-gradient(to bottom right, var(--hero-from), var(--paper), var(--hero-to));
 }
 
-.page :focus-visible {
+.page :focus-visible:not(input) {
   outline: 2px solid var(--brand);
   outline-offset: 3px;
   border-radius: 6px;

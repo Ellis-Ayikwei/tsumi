@@ -2,6 +2,7 @@
 
 
 import Link from "next/link";
+import { Logo } from "@tsumi/ui/components/logo";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ApiError, AuthAPI, setAuthTokens } from "@/lib/api";
@@ -46,13 +47,13 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white dark:bg-black">
+    <div className="min-h-screen bg-white dark:bg-gray-950">
       {/* Navigation */}
-      <nav className="sticky top-0 z-50 border-b border-gray-200 dark:border-gray-800 bg-white/80 dark:bg-black/80 backdrop-blur-sm">
+      <nav className="sticky top-0 z-50 border-b border-gray-200 dark:border-gray-800 bg-white/80 dark:bg-gray-950/80 backdrop-blur-sm">
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <Link href="/">
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Tsumi</h1>
+              <Logo className="h-5 w-auto text-gray-900 dark:text-white" />
             </Link>
             <Link
               href="/"

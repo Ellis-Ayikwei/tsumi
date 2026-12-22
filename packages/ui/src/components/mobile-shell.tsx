@@ -1,10 +1,10 @@
 "use client";
 
-import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
 import { cn } from "../lib/utils";
+import { ChevronLeft } from "./icons";
 
 export interface NavItem {
   href: string;

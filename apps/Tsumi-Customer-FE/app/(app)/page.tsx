@@ -1,11 +1,11 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Bell, Plus, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { Button } from "@tsumi/ui/components/button";
+import { Bell, Plus, ShieldCheck } from "@tsumi/ui/components/icons";
 import { AppHeader } from "@tsumi/ui/components/mobile-shell";
 import { useSession } from "@tsumi/ui/components/session-gate";
 import { EmptyState, ErrorState, LoadingList } from "@tsumi/ui/components/states";
@@ -75,7 +75,7 @@ export default function HomePage() {
       />
 
       <div className="space-y-6 px-4">
-        <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-zinc-900 via-zinc-800 to-emerald-900 p-5 text-white shadow-lg">
+        <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-neutral-900 via-neutral-800 to-emerald-900 dark:from-neutral-800 p-5 text-white shadow-lg">
           <p className="text-sm text-white/70">Wallet balance</p>
           <p className="mt-1 text-4xl font-bold tabular-nums">
             {wallet.data ? formatGhs(wallet.data.balance_pesewas) : "..."}
@@ -88,7 +88,7 @@ export default function HomePage() {
           )}
           <Button
             size="sm"
-            className="mt-4 rounded-full bg-white text-zinc-900 hover:bg-white/90"
+            className="mt-4 rounded-full bg-white text-neutral-900 hover:bg-white/90"
             onClick={() => setTopUpOpen(true)}
           >
             <Plus /> Top up

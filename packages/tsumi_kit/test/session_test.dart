@@ -176,6 +176,19 @@ void main() {
     });
   });
 
+  test('restore stays unfinished until its hold ends', () async {
+    final (_, session) = await make((r) async => _json(_user('customer')));
+    final hold = Completer<void>();
+    final restored = session.restore(hold: hold.future);
+    await pumpEventQueue();
+    expect(session.signedIn, true);
+    expect(session.restoring, true);
+
+    hold.complete();
+    await restored;
+    expect(session.restoring, false);
+  });
+
   testWidgets('SplashScreen offers Try again after a failed restore and recovers', (tester) async {
     var offline = true;
     final (_, session) = await make((r) async {

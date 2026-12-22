@@ -70,7 +70,6 @@ export function ActionSheet({
               value={value}
               placeholder={field.placeholder}
               onChange={(e) => setValue(e.target.value)}
-              className="rounded-xl"
             />
           </div>
         )}

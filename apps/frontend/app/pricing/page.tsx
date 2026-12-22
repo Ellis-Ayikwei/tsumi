@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Logo } from "@tsumi/ui/components/logo";
 
 import { ThemeToggle } from "@/components/theme-toggle";
 import { postErrandHref } from "@/lib/app-links";
@@ -43,8 +44,8 @@ export default function PricingPage() {
     <div className={`${styles.page} min-h-screen`}>
       <header className={`${styles.header} sticky top-0 z-40 border-b border-[var(--line)] backdrop-blur-md`}>
         <nav aria-label="Main" className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-5">
-          <Link href="/" className="flex min-h-11 items-center text-2xl font-bold tracking-tight">
-            Tsumi
+          <Link href="/" className="flex min-h-11 items-center">
+            <Logo className="h-5 w-auto" />
           </Link>
           <ThemeToggle />
         </nav>

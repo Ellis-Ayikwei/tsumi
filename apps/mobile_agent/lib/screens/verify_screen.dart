@@ -98,7 +98,7 @@ class _VerifyScreenState extends ConsumerState<VerifyScreen> {
       padding: const EdgeInsets.symmetric(vertical: 48),
       child: Column(
         children: [
-          Icon(approved ? Icons.verified_rounded : Icons.schedule_rounded, size: 72, color: approved ? c.brand : c.mutedForeground),
+          Icon(approved ? TsumiIcons.verified : TsumiIcons.clock, size: 72, color: approved ? c.brand : c.mutedForeground),
           const SizedBox(height: 12),
           Text(approved ? "You're verified" : "We're reviewing your ID",
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
@@ -149,10 +149,11 @@ class _VerifyScreenState extends ConsumerState<VerifyScreen> {
           onChanged: (v) => setState(() => _idType = v),
         ),
         const SizedBox(height: 16),
-        TextField(
+        TsumiField(
           controller: _idNumber,
           textCapitalization: TextCapitalization.characters,
-          decoration: InputDecoration(labelText: 'ID number', hintText: _idType == 'ghana_card' ? 'GHA-123456789-0' : null),
+          label: 'ID number',
+          hint: _idType == 'ghana_card' ? 'GHA-123456789-0' : null,
         ),
         const SizedBox(height: 16),
         _PhotoTile(
@@ -179,10 +180,10 @@ class _VerifyScreenState extends ConsumerState<VerifyScreen> {
         const SizedBox(height: 8),
         ChoicePills<String>(
           options: const [
-            Choice('motorbike', 'Motorbike', icon: Icons.two_wheeler_rounded),
-            Choice('car', 'Car', icon: Icons.directions_car_rounded),
-            Choice('bicycle', 'Bicycle', icon: Icons.pedal_bike_rounded),
-            Choice('walking', 'On foot', icon: Icons.directions_walk_rounded),
+            Choice('motorbike', 'Motorbike', icon: TsumiIcons.motorbike),
+            Choice('car', 'Car', icon: TsumiIcons.car),
+            Choice('bicycle', 'Bicycle', icon: TsumiIcons.bicycle),
+            Choice('walking', 'On foot', icon: TsumiIcons.walking),
           ],
           value: _vehicle,
           onChanged: (v) => setState(() => _vehicle = v),
@@ -222,7 +223,7 @@ class _PhotoTile extends StatelessWidget {
             width: 44,
             height: 44,
             decoration: BoxDecoration(color: c.muted, borderRadius: BorderRadius.circular(12)),
-            child: Icon(done ? Icons.task_alt_rounded : Icons.photo_camera_rounded, color: done ? c.brand : null),
+            child: Icon(done ? TsumiIcons.done : TsumiIcons.camera, color: done ? c.brand : null),
           ),
           const SizedBox(width: 12),
           Expanded(

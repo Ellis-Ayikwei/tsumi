@@ -1,7 +1,6 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ChevronDown, ChevronRight, ChevronUp, MapPin, Plus, ShieldCheck, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -16,9 +15,11 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@tsumi/ui/components/drawer";
+import { ArrowLeft, ChevronDown, ChevronRight, ChevronUp, Plus, ShieldCheck, X } from "@tsumi/ui/components/icons";
 import { Input } from "@tsumi/ui/components/input";
 import { Label } from "@tsumi/ui/components/label";
 import { LocationPicker } from "@tsumi/ui/components/location-picker";
+import { StopMarker } from "@tsumi/ui/components/stop-marker";
 import { Textarea } from "@tsumi/ui/components/textarea";
 import { ApiError } from "@tsumi/ui/lib/api";
 import { formatGhs, parseGhsToPesewas } from "@tsumi/ui/lib/money";
@@ -198,7 +199,7 @@ export function NewErrandSheet({
                 </button>
               )}
               <DrawerTitle>
-                {step === 0 ? "What do you need?" : step === 1 ? "Where to?" : "Set your price"}
+                {step === 0 ? "What do you need?" : step === 1 ? "Where should we go?" : "Set your price"}
               </DrawerTitle>
             </div>
             <DrawerDescription>
@@ -235,7 +236,6 @@ export function NewErrandSheet({
                   <Label htmlFor="errand-title">Short title</Label>
                   <Input
                     id="errand-title"
-                    className="h-12 rounded-xl"
                     placeholder={TITLE_PLACEHOLDER[draft.errandType]}
                     value={draft.title}
                     onChange={(e) => update({ title: e.target.value })}
@@ -261,7 +261,6 @@ export function NewErrandSheet({
                   <Label htmlFor="errand-notes">Details for your runner (optional)</Label>
                   <Textarea
                     id="errand-notes"
-                    className="min-h-24 rounded-xl"
                     placeholder="Item list, who to ask for, gate colour..."
                     value={draft.description}
                     onChange={(e) => update({ description: e.target.value })}
@@ -272,134 +271,133 @@ export function NewErrandSheet({
 
             {step === 1 && (
               <>
-                <ol className="divide-y overflow-hidden rounded-2xl border" aria-label="Stops, in order">
+                <ol className="overflow-hidden rounded-lg bg-muted" aria-label="Stops, in order">
                   {draft.stops.map((stop, i) => {
                     const kindLabel = stop.kind === "pickup" ? "Pickup" : "Drop-off";
                     const optional =
                       simple && stop.kind === "pickup" && draft.errandType !== "delivery" && draft.errandType !== "pickup";
                     const showNote = Boolean(stop.note) || noteOpen.includes(stop.id);
                     return (
-                      <li key={stop.id}>
-                        <div className="flex items-center">
-                          <button
-                            type="button"
-                            onClick={() => setPicking(stop.id)}
-                            className="flex min-w-0 flex-1 items-center gap-3 px-4 pb-1 pt-3 text-left hover:bg-accent"
-                          >
-                            <MapPin
-                              className={cn("h-5 w-5 shrink-0", stop.kind === "pickup" ? "text-muted-foreground" : "text-brand")}
-                              aria-hidden
-                            />
-                            <span className="min-w-0 flex-1">
-                              <span className="block text-xs text-muted-foreground">
-                                {simple ? kindLabel : `Stop ${i + 1}: ${kindLabel}`} {optional && "(optional)"}
-                              </span>
-                              <span className={cn("block truncate text-sm", !stop.place && "text-muted-foreground")}>
-                                {stop.place?.address ??
-                                  (stop.kind === "pickup" ? "Where should the runner start?" : "Where should it end up?")}
-                              </span>
-                            </span>
-                            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-                          </button>
-                          {simple && stop.place && (
+                      <li key={stop.id} className="flex pl-4">
+                        <StopMarker kind={stop.kind} center={32} first={i === 0} last={i === draft.stops.length - 1} />
+                        <div className={cn("min-w-0 flex-1", i > 0 && "border-t border-foreground/10")}>
+                          <div className="flex items-center">
                             <button
                               type="button"
-                              aria-label={`Clear ${kindLabel.toLowerCase()}`}
-                              onClick={() => editStop(stop.id, { place: null })}
-                              className="mr-2 rounded-full px-2 py-1 text-xs text-muted-foreground hover:bg-accent"
+                              onClick={() => setPicking(stop.id)}
+                              className="flex min-w-0 flex-1 items-center gap-3 px-4 pb-1 pt-3 text-left"
                             >
-                              Clear
+                              <span className="min-w-0 flex-1">
+                                <span className="block text-xs text-muted-foreground">
+                                  {simple ? kindLabel : `Stop ${i + 1}: ${kindLabel}`} {optional && "(optional)"}
+                                </span>
+                                <span className={cn("block truncate text-base font-medium", !stop.place && "font-normal text-muted-foreground")}>
+                                  {stop.place?.address ??
+                                    (stop.kind === "pickup" ? "Where should the runner start?" : "Where should it end up?")}
+                                </span>
+                              </span>
+                              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
                             </button>
-                          )}
-                        </div>
-                        <div className={cn("flex flex-wrap items-center gap-x-2 pb-1 pr-2", simple ? "pl-12" : "pl-3")}>
-                          {!simple && (
-                            <div role="radiogroup" aria-label={`Stop ${i + 1} type`} className="flex shrink-0 rounded-full bg-muted p-0.5">
-                              {(["pickup", "dropoff"] as const).map((kind) => (
-                                <button
-                                  key={kind}
-                                  type="button"
-                                  role="radio"
-                                  aria-checked={stop.kind === kind}
-                                  onClick={() => editStop(stop.id, { kind })}
-                                  className={cn(
-                                    "rounded-full px-2.5 py-1 text-xs font-medium",
-                                    stop.kind === kind ? "bg-background shadow-sm" : "text-muted-foreground"
-                                  )}
-                                >
-                                  {kind === "pickup" ? "Pickup" : "Drop-off"}
-                                </button>
-                              ))}
-                            </div>
-                          )}
-                          {!showNote && (
-                            <button
-                              type="button"
-                              aria-label={`Add a note for stop ${i + 1}`}
-                              onClick={() => setNoteOpen([...noteOpen, stop.id])}
-                              className="h-9 shrink-0 text-xs text-muted-foreground underline-offset-4 hover:underline"
-                            >
-                              Add note
-                            </button>
-                          )}
-                          {!simple && (
-                            <div className="ml-auto flex items-center">
-                              {draft.stops.length > 2 && (
-                                <>
-                                  <button
-                                    type="button"
-                                    aria-label={`Move stop ${i + 1} up`}
-                                    disabled={i === 0}
-                                    onClick={() => moveStop(i, -1)}
-                                    className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-accent disabled:opacity-30"
-                                  >
-                                    <ChevronUp className="h-4 w-4" />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    aria-label={`Move stop ${i + 1} down`}
-                                    disabled={i === draft.stops.length - 1}
-                                    onClick={() => moveStop(i, 1)}
-                                    className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-accent disabled:opacity-30"
-                                  >
-                                    <ChevronDown className="h-4 w-4" />
-                                  </button>
-                                </>
-                              )}
+                            {simple && stop.place && (
                               <button
                                 type="button"
-                                aria-label={`Remove stop ${i + 1}`}
-                                disabled={draft.stops.length === 1}
-                                onClick={() => setStops(draft.stops.filter((st) => st.id !== stop.id))}
-                                className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground hover:bg-accent disabled:opacity-30"
+                                aria-label={`Clear ${kindLabel.toLowerCase()}`}
+                                onClick={() => editStop(stop.id, { place: null })}
+                                className="mr-2 flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/10"
                               >
                                 <X className="h-4 w-4" />
                               </button>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-x-2 pb-1 pl-4 pr-2">
+                            {!simple && (
+                              <div role="radiogroup" aria-label={`Stop ${i + 1} type`} className="flex shrink-0 rounded-full bg-foreground/10 p-0.5">
+                                {(["pickup", "dropoff"] as const).map((kind) => (
+                                  <button
+                                    key={kind}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={stop.kind === kind}
+                                    onClick={() => editStop(stop.id, { kind })}
+                                    className={cn(
+                                      "rounded-full px-2.5 py-1 text-xs font-medium",
+                                      stop.kind === kind ? "bg-background shadow-sm" : "text-muted-foreground"
+                                    )}
+                                  >
+                                    {kind === "pickup" ? "Pickup" : "Drop-off"}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                            {!showNote && (
+                              <button
+                                type="button"
+                                aria-label={`Add a note for stop ${i + 1}`}
+                                onClick={() => setNoteOpen([...noteOpen, stop.id])}
+                                className="h-9 shrink-0 text-xs text-muted-foreground underline-offset-4 hover:underline"
+                              >
+                                Add note
+                              </button>
+                            )}
+                            {!simple && (
+                              <div className="ml-auto flex items-center">
+                                {draft.stops.length > 2 && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      aria-label={`Move stop ${i + 1} up`}
+                                      disabled={i === 0}
+                                      onClick={() => moveStop(i, -1)}
+                                      className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-foreground/10 disabled:opacity-30"
+                                    >
+                                      <ChevronUp className="h-4 w-4" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      aria-label={`Move stop ${i + 1} down`}
+                                      disabled={i === draft.stops.length - 1}
+                                      onClick={() => moveStop(i, 1)}
+                                      className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-foreground/10 disabled:opacity-30"
+                                    >
+                                      <ChevronDown className="h-4 w-4" />
+                                    </button>
+                                  </>
+                                )}
+                                <button
+                                  type="button"
+                                  aria-label={`Remove stop ${i + 1}`}
+                                  disabled={draft.stops.length === 1}
+                                  onClick={() => setStops(draft.stops.filter((st) => st.id !== stop.id))}
+                                  className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/10 disabled:opacity-30"
+                                >
+                                  <X className="h-4 w-4" />
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                          {showNote && (
+                            <div className="pb-3 pl-4 pr-3">
+                              <Input
+                                aria-label={`Note for stop ${i + 1}`}
+                                className="bg-background"
+                                maxLength={255}
+                                autoFocus={!stop.note}
+                                placeholder="Who to ask for, gate colour..."
+                                value={stop.note}
+                                onChange={(e) => {
+                                  // Keep the field open while the customer clears and retypes.
+                                  if (!noteOpen.includes(stop.id)) setNoteOpen([...noteOpen, stop.id]);
+                                  editStop(stop.id, { note: e.target.value });
+                                }}
+                              />
                             </div>
                           )}
+                          {stopError?.id === stop.id && (
+                            <p role="alert" className="px-4 pb-3 text-sm text-destructive">
+                              {stopError.text}
+                            </p>
+                          )}
                         </div>
-                        {showNote && (
-                          <div className="px-3 pb-3">
-                            <Input
-                              aria-label={`Note for stop ${i + 1}`}
-                              className="h-10 rounded-xl"
-                              maxLength={255}
-                              autoFocus={!stop.note}
-                              placeholder="Who to ask for, gate colour..."
-                              value={stop.note}
-                              onChange={(e) => {
-                                // Keep the field open while the customer clears and retypes.
-                                if (!noteOpen.includes(stop.id)) setNoteOpen([...noteOpen, stop.id]);
-                                editStop(stop.id, { note: e.target.value });
-                              }}
-                            />
-                          </div>
-                        )}
-                        {stopError?.id === stop.id && (
-                          <p role="alert" className="px-4 pb-3 text-sm text-destructive">
-                            {stopError.text}
-                          </p>
-                        )}
                       </li>
                     );
                   })}

@@ -1,6 +1,5 @@
 "use client";
 
-import { Clock, Crosshair, Loader2, MapPin, Search, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import {
@@ -16,6 +15,7 @@ import {
 import { cn } from "../lib/utils";
 import { Button } from "./button";
 import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "./drawer";
+import { Clock, Crosshair, Loader2, MapPin, Search, X } from "./icons";
 import { Input } from "./input";
 
 const RECENTS_KEY = "tsumi_recent_places";
@@ -286,10 +286,10 @@ export function LocationPicker({
 
         <div className="space-y-3 px-5 py-2">
           <div className="relative">
-            <Search className="absolute left-3 top-3.5 h-5 w-5 text-muted-foreground" aria-hidden />
+            <Search className="absolute left-4 top-4 h-5 w-5 text-muted-foreground" aria-hidden />
             <Input
               aria-label={title}
-              className="h-12 rounded-xl pl-10 pr-10"
+              className="pl-11 pr-11"
               placeholder={typedOnly ? "e.g. East Legon, American House" : "Search a place, street or landmark"}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -300,7 +300,7 @@ export function LocationPicker({
                 type="button"
                 aria-label="Clear search"
                 onClick={() => setQuery("")}
-                className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full hover:bg-accent"
+                className="absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-full hover:bg-accent"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -357,7 +357,7 @@ export function LocationPicker({
               <div ref={mapEl} className="absolute inset-0" />
               <div className="pointer-events-none absolute inset-0 flex items-center justify-center" aria-hidden>
                 <div className={cn("-mt-10 flex flex-col items-center transition-transform", moving && "-translate-y-2")}>
-                  <MapPin className="h-10 w-10 fill-primary text-primary-foreground drop-shadow-lg" strokeWidth={1.5} />
+                  <MapPin className="h-11 w-11 text-primary drop-shadow-lg" />
                   <span className="h-1.5 w-3 rounded-full bg-black/30" />
                 </div>
               </div>

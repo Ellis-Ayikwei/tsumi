@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import Link from "next/link";
+import { Logo } from "@tsumi/ui/components/logo";
 import { Shield, Lock, Eye, Database, UserCheck, AlertCircle } from "lucide-react";
 
 export default function PrivacyPage() {
@@ -45,7 +46,7 @@ export default function PrivacyPage() {
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <Link href="/">
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Tsumi</h1>
+              <Logo className="h-5 w-auto text-gray-900 dark:text-white" />
             </Link>
             <Link
               href="/"

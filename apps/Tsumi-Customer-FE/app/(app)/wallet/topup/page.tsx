@@ -1,11 +1,11 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Clock, XCircle } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 
 import { Button } from "@tsumi/ui/components/button";
+import { CheckCircle2, Clock, XCircle } from "@tsumi/ui/components/icons";
 import { formatGhs } from "@tsumi/ui/lib/money";
 import type { Deposit } from "@tsumi/ui/lib/types";
 

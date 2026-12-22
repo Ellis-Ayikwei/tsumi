@@ -1,10 +1,10 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Plus, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@tsumi/ui/components/button";
+import { Plus, ShieldCheck } from "@tsumi/ui/components/icons";
 import { LedgerRow } from "@tsumi/ui/components/ledger-row";
 import { AppHeader } from "@tsumi/ui/components/mobile-shell";
 import { EmptyState, ErrorState, LoadingList } from "@tsumi/ui/components/states";
@@ -27,7 +27,7 @@ export default function WalletPage() {
     <>
       <AppHeader large title="Wallet" />
       <div className="space-y-5 px-4">
-        <section className="rounded-3xl bg-gradient-to-br from-zinc-900 via-zinc-800 to-emerald-900 p-5 text-white shadow-lg">
+        <section className="rounded-3xl bg-gradient-to-br from-neutral-900 via-neutral-800 to-emerald-900 dark:from-neutral-800 p-5 text-white shadow-lg">
           <p className="text-sm text-white/70">Available</p>
           <p className="mt-1 text-4xl font-bold tabular-nums">{wallet.data ? formatGhs(wallet.data.balance_pesewas) : "..."}</p>
           <div className="mt-4 flex items-center justify-between">
@@ -35,7 +35,7 @@ export default function WalletPage() {
               <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
               {formatGhs(wallet.data?.held_in_escrow_pesewas ?? 0)} in TsumiSafe
             </p>
-            <Button size="sm" className="rounded-full bg-white text-zinc-900 hover:bg-white/90" onClick={() => setTopUpOpen(true)}>
+            <Button size="sm" className="rounded-full bg-white text-neutral-900 hover:bg-white/90" onClick={() => setTopUpOpen(true)}>
               <Plus /> Top up
             </Button>
           </div>

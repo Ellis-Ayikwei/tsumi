@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api/models.dart';
 import '../format.dart';
 import '../money.dart';
+import '../theme/icons.dart';
 import '../theme/tokens.dart';
 
 class LedgerTile extends StatelessWidget {
@@ -20,7 +21,7 @@ class LedgerTile extends StatelessWidget {
       contentPadding: EdgeInsets.zero,
       leading: CircleAvatar(
         backgroundColor: credit ? c.brand.withAlpha(28) : c.muted,
-        child: Icon(credit ? Icons.south_west : Icons.north_east, size: 18, color: credit ? c.brand : c.foreground),
+        child: Icon(credit ? TsumiIcons.moneyIn : TsumiIcons.moneyOut, size: 18, color: credit ? c.brand : c.foreground),
       ),
       title: Text(entryLabels[entry.entryType] ?? humanize(entry.entryType), style: const TextStyle(fontWeight: FontWeight.w600)),
       subtitle: Text(formatDateTime(entry.createdAt), style: TextStyle(color: c.mutedForeground, fontSize: 12)),

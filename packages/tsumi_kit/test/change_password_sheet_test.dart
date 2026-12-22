@@ -36,8 +36,8 @@ void main() {
     ));
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    final current = find.widgetWithText(TextField, 'Current password');
-    final next = find.widgetWithText(TextField, 'New password');
+    final current = find.widgetWithText(TsumiField, 'Current password');
+    final next = find.widgetWithText(TsumiField, 'New password');
     final submit = find.widgetWithText(FilledButton, 'Change password');
 
     await tester.enterText(current, 'wrong');
@@ -48,16 +48,16 @@ void main() {
     expect(find.text('Use at least 8 characters.'), findsOneWidget);
     expect(api.bodies, isEmpty);
 
-    expect(tester.widget<TextField>(next).obscureText, true);
+    expect(tester.widget<TsumiField>(next).obscure, true);
     await tester.tap(find.byTooltip('Show new password'));
     await tester.pump();
-    expect(tester.widget<TextField>(next).obscureText, false);
+    expect(tester.widget<TsumiField>(next).obscure, false);
 
     await tester.enterText(next, 'long enough pass');
     await tester.pump();
     await tester.tap(submit);
     await tester.pumpAndSettle();
-    expect(tester.widget<TextField>(current).decoration!.errorText, 'Current password is incorrect.');
+    expect(tester.widget<TsumiField>(current).error, 'Current password is incorrect.');
     expect(api.bodies.single, {'current_password': 'wrong', 'new_password': 'long enough pass'});
 
     await tester.tap(submit);

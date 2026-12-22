@@ -1,13 +1,13 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Camera, CheckCircle2, Clock, FileCheck2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@tsumi/ui/components/button";
 import { ChoiceChips } from "@tsumi/ui/components/controls";
+import { Camera, CheckCircle2, Clock } from "@tsumi/ui/components/icons";
 import { Input } from "@tsumi/ui/components/input";
 import { Label } from "@tsumi/ui/components/label";
 import { AppHeader } from "@tsumi/ui/components/mobile-shell";
@@ -59,7 +59,7 @@ function FilePick({
       )}
     >
       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-muted">
-        {file ? <FileCheck2 className="h-5 w-5 text-brand" /> : <Camera className="h-5 w-5" />}
+        {file ? <CheckCircle2 className="h-5 w-5 text-brand" /> : <Camera className="h-5 w-5" />}
       </span>
       <span className="min-w-0 flex-1">
         <span className="block font-medium">{label}</span>
@@ -159,7 +159,6 @@ export default function VerifyPage() {
           <Label htmlFor="id-number">ID number</Label>
           <Input
             id="id-number"
-            className="h-12 rounded-xl"
             placeholder={idType === "ghana_card" ? "GHA-123456789-0" : ""}
             value={idNumber}
             onChange={(e) => setIdNumber(e.target.value)}

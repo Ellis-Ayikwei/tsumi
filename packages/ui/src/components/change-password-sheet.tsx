@@ -1,6 +1,5 @@
 "use client";
 
-import { ChevronRight, Eye, EyeOff, KeyRound } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -15,6 +14,7 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from "./drawer";
+import { ChevronRight, Eye, EyeOff, Lock } from "./icons";
 import { Input } from "./input";
 import { Label } from "./label";
 
@@ -73,7 +73,7 @@ export function ChangePasswordSheet({ client }: { client: ApiClient }) {
     <Drawer open={open} onOpenChange={toggle}>
       <DrawerTrigger asChild>
         <button type="button" className="flex w-full items-center gap-3 px-5 py-4 text-left">
-          <KeyRound className="h-5 w-5 text-muted-foreground" aria-hidden />
+          <Lock className="h-5 w-5" aria-hidden />
           <span className="flex-1">Change password</span>
           <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden />
         </button>
@@ -95,7 +95,7 @@ export function ChangePasswordSheet({ client }: { client: ApiClient }) {
                     autoComplete={autoComplete}
                     autoCapitalize="none"
                     spellCheck={false}
-                    className="h-12 rounded-xl pr-12"
+                    className="pr-12"
                     value={form[name]}
                     aria-invalid={Boolean(errors[name])}
                     aria-describedby={errors[name] ? `${name}-error` : undefined}
@@ -105,7 +105,7 @@ export function ChangePasswordSheet({ client }: { client: ApiClient }) {
                     type="button"
                     aria-label={`${shown[name] ? "Hide" : "Show"} ${name === "new_password" ? "new" : "current"} password`}
                     onClick={() => setShown({ ...shown, [name]: !shown[name] })}
-                    className="absolute right-1 top-1 flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent"
+                    className="absolute right-1 top-1.5 flex h-10 w-10 items-center justify-center rounded-lg text-muted-foreground hover:bg-accent"
                   >
                     {shown[name] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>

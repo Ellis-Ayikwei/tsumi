@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../session.dart';
 import '../theme/tokens.dart';
 import 'buttons.dart';
+import 'field.dart';
+import 'logo.dart';
 import 'sheets.dart';
 
 /// Sign in / create account, shared by both apps.
@@ -78,40 +80,35 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
             children: [
-              Align(
+              const Align(
                 alignment: Alignment.centerLeft,
-                child: Container(
-                  width: 56,
-                  height: 56,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(color: c.primary, borderRadius: BorderRadius.circular(18)),
-                  child: Text('T', style: TextStyle(color: c.primaryForeground, fontSize: 26, fontWeight: FontWeight.w700)),
-                ),
+                child: TsumiLogo(height: 28),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 32),
               Text(widget.heading, style: text.displaySmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -1)),
               const SizedBox(height: 8),
               Text(widget.tagline, style: TextStyle(color: c.mutedForeground, fontSize: 16)),
               const SizedBox(height: 32),
               if (widget.signup) ...[
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      child: TextFormField(
+                      child: TsumiField(
                         controller: _first,
                         textCapitalization: TextCapitalization.words,
                         autofillHints: const [AutofillHints.givenName],
-                        decoration: const InputDecoration(labelText: 'First name'),
+                        label: 'First name',
                         validator: _required,
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: TextFormField(
+                      child: TsumiField(
                         controller: _last,
                         textCapitalization: TextCapitalization.words,
                         autofillHints: const [AutofillHints.familyName],
-                        decoration: const InputDecoration(labelText: 'Last name'),
+                        label: 'Last name',
                         validator: _required,
                       ),
                     ),
@@ -119,35 +116,36 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 ),
                 const SizedBox(height: 14),
               ],
-              TextFormField(
+              TsumiField(
                 controller: _email,
                 keyboardType: TextInputType.emailAddress,
                 autofillHints: const [AutofillHints.email],
-                decoration: const InputDecoration(labelText: 'Email'),
+                label: 'Email',
                 validator: _required,
               ),
               if (widget.signup) ...[
                 const SizedBox(height: 14),
-                TextFormField(
+                TsumiField(
                   controller: _phone,
                   keyboardType: TextInputType.phone,
                   autofillHints: const [AutofillHints.telephoneNumber],
-                  decoration: InputDecoration(labelText: widget.phoneRequired ? 'Phone' : 'Phone (optional)', hintText: '024 123 4567'),
+                  label: widget.phoneRequired ? 'Phone' : 'Phone (optional)',
+                  hint: '024 123 4567',
                   validator: widget.phoneRequired ? _required : null,
                 ),
               ],
               const SizedBox(height: 14),
-              TextFormField(
+              TsumiField(
                 controller: _password,
-                obscureText: true,
+                obscure: true,
                 autofillHints: [widget.signup ? AutofillHints.newPassword : AutofillHints.password],
-                decoration: const InputDecoration(labelText: 'Password'),
+                label: 'Password',
                 validator: (v) {
                   if (v == null || v.isEmpty) return 'Required';
                   if (widget.signup && v.length < 8) return 'Use at least 8 characters';
                   return null;
                 },
-                onFieldSubmitted: (_) => _submit(),
+                onSubmitted: (_) => _submit(),
               ),
               InlineError(_error),
               const SizedBox(height: 24),

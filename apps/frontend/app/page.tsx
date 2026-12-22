@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
+import { Logo } from "@tsumi/ui/components/logo";
 
 import { HomeErrandForm } from "@/components/home-errand-form";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -115,8 +116,8 @@ export default function Home() {
 
       <header className={`${styles.header} sticky top-0 z-40 border-b border-[var(--line)] backdrop-blur-md`}>
         <nav aria-label="Main" className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-5">
-          <Link href="/" className="flex min-h-11 items-center text-2xl font-bold tracking-tight">
-            Tsumi
+          <Link href="/" className="flex min-h-11 items-center">
+            <Logo className="h-5 w-auto" />
           </Link>
           <div className="hidden items-center gap-2 text-[15px] text-[var(--muted)] md:flex">
             <a href="#how-it-works" className="flex min-h-11 items-center px-3 hover:text-[var(--ink)]">How it works</a>
@@ -299,8 +300,8 @@ export default function Home() {
       <footer className="border-t border-[var(--line)] bg-[var(--surface)]">
         <div className="mx-auto flex max-w-6xl flex-col gap-8 px-5 py-12 md:flex-row md:justify-between">
           <div>
-            <p className="text-2xl font-bold tracking-tight">Tsumi</p>
-            <p className="mt-2 max-w-xs text-sm leading-relaxed text-[var(--muted)]">
+            <Logo className="h-6 w-auto" />
+            <p className="mt-4 max-w-xs text-sm leading-relaxed text-[var(--muted)]">
               Errands and deliveries in Ghana, paid through escrow.
             </p>
             <a href="mailto:support@tsumi.gh" className="mt-2 flex min-h-11 items-center text-sm font-medium underline-offset-4 hover:underline">

@@ -7,6 +7,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { ApiError, type ApiClient } from "../lib/api";
 import type { SessionUser, UserType } from "../lib/types";
 import { Button } from "./button";
+import { RunnerLoader } from "./runner-loader";
 import { ErrorState } from "./states";
 
 const SessionContext = createContext<SessionUser | null>(null);
@@ -65,8 +66,9 @@ export function SessionGate({
 
   if (!me.data) {
     return (
-      <div className="flex min-h-dvh items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-muted border-t-primary" aria-label="Loading" />
+      <div role="status" className="flex min-h-dvh items-center justify-center">
+        <RunnerLoader className="h-24" />
+        <span className="sr-only">Loading</span>
       </div>
     );
   }

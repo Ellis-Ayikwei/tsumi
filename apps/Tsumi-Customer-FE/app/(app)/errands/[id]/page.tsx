@@ -1,7 +1,6 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BadgeCheck, Check, MapPin, Phone, ShieldCheck, Star } from "lucide-react";
 import { use, useState } from "react";
 import { toast } from "sonner";
 
@@ -18,10 +17,13 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from "@tsumi/ui/components/drawer";
+import { BadgeCheck, Check, Phone, ShieldCheck, Star } from "@tsumi/ui/components/icons";
 import { AppHeader } from "@tsumi/ui/components/mobile-shell";
 import { RouteMap } from "@tsumi/ui/components/route-map";
+import { RunnerLoader } from "@tsumi/ui/components/runner-loader";
 import { ErrorState, LoadingList } from "@tsumi/ui/components/states";
 import { StatusBadge } from "@tsumi/ui/components/status-badge";
+import { StopMarker } from "@tsumi/ui/components/stop-marker";
 import { Textarea } from "@tsumi/ui/components/textarea";
 import { ApiError } from "@tsumi/ui/lib/api";
 import { formatDateTime } from "@tsumi/ui/lib/format";
@@ -79,7 +81,6 @@ function RateSheet({ errand, onDone }: { errand: Errand; onDone: () => void }) {
           <StarRating value={stars} onChange={setStars} />
           <Textarea
             aria-label="Comment"
-            className="rounded-xl"
             placeholder="Anything to add? (optional)"
             value={comment}
             onChange={(e) => setComment(e.target.value)}
@@ -150,7 +151,10 @@ export default function ErrandDetailPage({ params }: { params: Promise<{ id: str
             </ol>
           )}
           {errand.status === "open" && (
-            <p className="mt-4 text-sm text-muted-foreground">Verified runners nearby can see your errand. You will be notified when one accepts.</p>
+            <div className="mt-5 flex items-center gap-4 rounded-2xl bg-muted p-4">
+              <RunnerLoader className="h-16" />
+              <p className="text-sm text-muted-foreground">Verified runners nearby can see your errand. You will be notified when one accepts.</p>
+            </div>
           )}
           {errand.status === "disputed" && (
             <p className="mt-4 text-sm text-muted-foreground">Tsumi support is reviewing this errand. Your money stays held until they decide.</p>
@@ -187,11 +191,11 @@ export default function ErrandDetailPage({ params }: { params: Promise<{ id: str
 
         <section className="space-y-3 rounded-3xl border bg-card p-5 text-sm shadow-sm">
           <RouteMap stops={errandStops(errand)} />
-          <ol className="space-y-2">
-            {errandStops(errand).map((stop, i) => (
-              <li key={stop.position} className="flex gap-2">
-                <MapPin className={`h-4 w-4 shrink-0 ${stop.kind === "pickup" ? "text-muted-foreground" : "text-brand"}`} aria-hidden />
-                <span>
+          <ol>
+            {errandStops(errand).map((stop, i, stops) => (
+              <li key={stop.position} className="flex gap-3">
+                <StopMarker kind={stop.kind} center={16} first={i === 0} last={i === stops.length - 1} />
+                <span className="py-1.5">
                   <span className="text-muted-foreground">{i + 1}. {stop.kind === "pickup" ? "Pickup" : "Drop-off"}: </span>
                   {stop.address}
                   {stop.note && <span className="block text-xs text-muted-foreground">{stop.note}</span>}

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'api/api_client.dart';
 import 'session.dart';
 import 'theme/theme.dart';
+import 'widgets/logo.dart';
 
 /// API origin, set per build: `flutter run --dart-define=API_URL=https://api.tsumi.app`.
 /// Default is the Android emulator's alias for the host machine.
@@ -18,11 +19,16 @@ Future<void> runTsumiApp({
   required String wrongTypeMessage,
   required GoRouter Function(SessionController session) router,
 }) async {
-  WidgetsFlutterBinding.ensureInitialized();
+  final binding = WidgetsFlutterBinding.ensureInitialized();
   final api = TsumiApi(baseUrl: apiUrl, storagePrefix: storagePrefix);
   final session = SessionController(api, requiredType: requiredType, wrongTypeMessage: wrongTypeMessage);
   final goRouter = router(session);
-  session.restore();
+  // The check runs behind the logo's entrance, so opening takes whichever is longer.
+  session.restore(
+    hold: binding.platformDispatcher.accessibilityFeatures.disableAnimations
+        ? null
+        : binding.waitUntilFirstFrameRasterized.then((_) => Future<void>.delayed(TsumiLogoIntro.duration)),
+  );
   runApp(ProviderScope(
     overrides: [
       apiProvider.overrideWithValue(api),

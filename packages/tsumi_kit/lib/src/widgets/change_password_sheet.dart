@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../api/api_client.dart';
+import '../theme/icons.dart';
 import 'buttons.dart';
+import 'field.dart';
 import 'sheets.dart';
 
 const _minLength = 8;
@@ -98,26 +100,21 @@ class _ChangePasswordBodyState extends State<_ChangePasswordBody> {
           ])
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: TextField(
+              child: TsumiField(
                 controller: controller,
-                obscureText: !_shown.contains(controller),
-                enableSuggestions: false,
-                autocorrect: false,
+                label: label,
+                helper: controller == _new ? 'At least $_minLength characters' : null,
+                error: error,
+                obscure: !_shown.contains(controller),
                 autofillHints: [hint],
                 textInputAction: controller == _new ? TextInputAction.done : TextInputAction.next,
                 onSubmitted: controller == _new ? (_) => _submit() : null,
-                decoration: InputDecoration(
-                  labelText: label,
-                  helperText: controller == _new ? 'At least $_minLength characters' : null,
-                  errorText: error,
-                  errorMaxLines: 4,
-                  suffixIcon: IconButton(
-                    tooltip: '${_shown.contains(controller) ? 'Hide' : 'Show'} ${label.toLowerCase()}',
-                    icon: Icon(_shown.contains(controller) ? Icons.visibility_off_outlined : Icons.visibility_outlined),
-                    onPressed: () => setState(() {
-                      if (!_shown.remove(controller)) _shown.add(controller);
-                    }),
-                  ),
+                suffix: IconButton(
+                  tooltip: '${_shown.contains(controller) ? 'Hide' : 'Show'} ${label.toLowerCase()}',
+                  icon: Icon(_shown.contains(controller) ? TsumiIcons.hide : TsumiIcons.show),
+                  onPressed: () => setState(() {
+                    if (!_shown.remove(controller)) _shown.add(controller);
+                  }),
                 ),
               ),
             ),
