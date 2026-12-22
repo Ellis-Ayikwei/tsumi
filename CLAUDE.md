@@ -321,7 +321,7 @@ into my commit, and a checkout or stash can wipe hours of work.
   "message", "details", "meta"}}`.
 - Public endpoints (the only exceptions to "authenticated by default"):
   `auth/register/`, `auth/login/`, `auth/refresh_token/`,
-  `wallet/paystack/webhook/` (HMAC-signed), `/`, `/health/`.
+  `wallet/paystack/webhook/` (HMAC-signed), `stats/` (rounded totals, cached), `/`, `/health/`.
 - Money: currency GHS. Store and transmit integer pesewas, named `*_pesewas`.
   Rates in basis points (`*_bps`). Balances change only in
   `apps/wallet/services.py` (transfer / post_external), which writes a ledger

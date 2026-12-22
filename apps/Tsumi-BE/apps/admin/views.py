@@ -20,6 +20,7 @@ from apps.errand import services as errand_services
 from apps.errand.models import Errand, EscrowHold, Rating
 from apps.errand.serializers import CancelSerializer
 from apps.notification.services import notify
+from apps.stats.services import platform_totals
 from apps.trust.models import TrustBadge, UserBadge
 from apps.trust.serializers import TrustBadgeSerializer
 from apps.trust.services import agent_stats, evaluate_badges
@@ -103,6 +104,7 @@ def stats(request):
                 "gmv_pesewas": completed_30d["gmv"],
                 "commission_pesewas": completed_30d["commission"],
             },
+            "all_time": platform_totals(),
             "escrow_held_pesewas": system_balances.get(Wallet.Kind.ESCROW, 0),
             "platform_balance_pesewas": system_balances.get(Wallet.Kind.PLATFORM, 0),
             "payout_clearing_pesewas": system_balances.get(Wallet.Kind.PAYOUT_CLEARING, 0),

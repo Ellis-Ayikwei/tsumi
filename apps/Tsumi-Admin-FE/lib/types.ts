@@ -153,6 +153,15 @@ export interface AdminStats {
   agents_pending_kyc: number;
   errands_by_status: Partial<Record<ErrandStatus, number>>;
   last_30_days: { completed_errands: number; gmv_pesewas: number; commission_pesewas: number };
+  all_time: {
+    completed_errands: number;
+    earned_by_runners_pesewas: number;
+    active_runners: number;
+    verified_runners: number;
+    // Hundredths of a star; null until the first rating.
+    avg_rating_centi: number | null;
+    ratings_count: number;
+  };
   escrow_held_pesewas: number;
   platform_balance_pesewas: number;
   payout_clearing_pesewas: number;

@@ -77,6 +77,24 @@ export default function OverviewPage() {
             </div>
           </section>
 
+          <section>
+            <h2 className="mb-3 text-sm font-medium text-muted-foreground">Since launch</h2>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <Tile label="Errands completed" value={data.all_time.completed_errands.toLocaleString()} href="/errands?status=completed" />
+              <Tile label="Earned by runners" value={formatGhs(data.all_time.earned_by_runners_pesewas)} />
+              <Tile
+                label="Active runners, last 30 days"
+                value={data.all_time.active_runners.toLocaleString()}
+                hint={`${data.all_time.verified_runners.toLocaleString()} verified`}
+              />
+              <Tile
+                label="Average rating"
+                value={data.all_time.avg_rating_centi === null ? "None yet" : (data.all_time.avg_rating_centi / 100).toFixed(2)}
+                hint={`${data.all_time.ratings_count.toLocaleString()} ratings`}
+              />
+            </div>
+          </section>
+
           <section className="grid gap-4 lg:grid-cols-2">
             <Card>
               <CardHeader>

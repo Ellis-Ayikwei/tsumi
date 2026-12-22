@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     "apps.trust",
     "apps.dispute",
     "apps.notification",
+    "apps.stats",
     "apps.admin",
     "apps.ApiConnectionStatus",
 ]
