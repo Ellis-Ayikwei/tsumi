@@ -22,3 +22,12 @@ export function humanize(value: string): string {
 export function formatRating(centi: number | null | undefined): string {
   return centi ? `${Math.trunc(centi / 100)}.${String(centi % 100).padStart(2, "0")}` : "-";
 }
+
+/** Length of a call: 0:07, 12:30, 1:02:30. */
+export function formatDuration(seconds: number): string {
+  const whole = Math.max(0, Math.floor(seconds));
+  const hours = Math.floor(whole / 3600);
+  const minutes = Math.floor((whole % 3600) / 60);
+  const rest = String(whole % 60).padStart(2, "0");
+  return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${rest}` : `${minutes}:${rest}`;
+}

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { ActionSheet } from "@tsumi/ui/components/action-sheet";
 import { Button } from "@tsumi/ui/components/button";
+import { ChatLink } from "@tsumi/ui/components/chat-link";
 import { DisputeSheet } from "@tsumi/ui/components/dispute-sheet";
 import { CheckCircle2, Navigation, Phone, Play } from "@tsumi/ui/components/icons";
 import { AppHeader } from "@tsumi/ui/components/mobile-shell";
@@ -92,15 +93,16 @@ export default function JobDetailPage({ params }: { params: Promise<{ id: string
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-lg font-semibold text-primary-foreground">
             {job.customer.display_name.slice(0, 1)}
           </div>
-          <div className="flex-1">
+          <div className="min-w-0 flex-1">
             <p className="text-xs text-muted-foreground">Customer</p>
             <p className="font-semibold">{job.customer.display_name}</p>
           </div>
+          <ChatLink href={`/jobs/${id}/chat`} name={job.customer.display_name} unread={job.unread_messages} />
           {job.contact_phone && (
             <a
               href={`tel:${job.contact_phone}`}
               aria-label={`Call ${job.customer.display_name}`}
-              className="flex h-11 w-11 items-center justify-center rounded-full bg-brand text-brand-foreground"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand text-brand-foreground"
             >
               <Phone className="h-5 w-5" />
             </a>

@@ -90,6 +90,8 @@ export interface Errand {
   customer: PublicUser;
   agent: PublicUser | null;
   contact_phone: string | null;
+  // From the current runner (or the customer, for a runner) and not read yet.
+  unread_messages: number;
   is_rated: boolean;
   created_at: string;
   accepted_at: string | null;
@@ -99,6 +101,34 @@ export interface Errand {
   cancelled_at: string | null;
   cancel_reason: string;
   events?: ErrandEvent[];
+}
+
+export type CallStatus = "ringing" | "active" | "ended" | "missed" | "declined" | "busy";
+
+/** One line of an errand's chat: a text, or a voice call and how it went. */
+export interface ChatMessage {
+  id: string;
+  errand: string;
+  errand_title: string;
+  sender: PublicUser;
+  kind: "text" | "call";
+  body: string;
+  call_status: CallStatus | ""; // Empty on texts.
+  created_at: string;
+  read_at: string | null;
+  answered_at: string | null;
+  ended_at: string | null; // Null on an ended call when neither app reported the end.
+}
+
+export interface ChatPage {
+  next: string | null;
+  previous: string | null;
+  results: ChatMessage[]; // Newest first.
+}
+
+export interface CallJoin {
+  call: ChatMessage;
+  ice_servers: RTCIceServer[];
 }
 
 export interface WalletSummary {

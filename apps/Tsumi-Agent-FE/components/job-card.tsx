@@ -1,3 +1,4 @@
+import { NewMessages } from "@tsumi/ui/components/chat-link";
 import { StatusBadge } from "@tsumi/ui/components/status-badge";
 import { StopMarker } from "@tsumi/ui/components/stop-marker";
 import { formatDateTime, humanize } from "@tsumi/ui/lib/format";
@@ -50,6 +51,7 @@ export function JobCard({ job, showStatus = false }: { job: Errand; showStatus?:
         {showStatus ? <StatusBadge status={job.status} labels={AGENT_STATUS_LABELS} /> : <span>Posted {formatDateTime(job.created_at)}</span>}
         <span>{job.customer.display_name}</span>
       </div>
+      <NewMessages count={job.unread_messages} />
     </div>
   );
 }

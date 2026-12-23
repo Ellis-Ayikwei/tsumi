@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { NewMessages } from "@tsumi/ui/components/chat-link";
 import { ChevronRight, MapPin } from "@tsumi/ui/components/icons";
 import { StatusBadge } from "@tsumi/ui/components/status-badge";
 import { formatDateTime } from "@tsumi/ui/lib/format";
@@ -33,6 +34,7 @@ export function ErrandCard({ errand }: { errand: Errand }) {
             {needsYou ? "Tap to confirm" : formatDateTime(errand.created_at)}
           </span>
         </div>
+        <NewMessages count={errand.unread_messages} />
       </div>
       <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
     </Link>

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { ActionSheet } from "@tsumi/ui/components/action-sheet";
 import { Button } from "@tsumi/ui/components/button";
+import { ChatLink } from "@tsumi/ui/components/chat-link";
 import { StarRating } from "@tsumi/ui/components/controls";
 import { DisputeSheet } from "@tsumi/ui/components/dispute-sheet";
 import {
@@ -229,11 +230,12 @@ export default function ErrandDetailPage({ params }: { params: Promise<{ id: str
                 ))}
               </div>
             </div>
+            <ChatLink href={`/errands/${id}/chat`} name={errand.agent.display_name} unread={errand.unread_messages} />
             {errand.contact_phone && (
               <a
                 href={`tel:${errand.contact_phone}`}
                 aria-label={`Call ${errand.agent.display_name}`}
-                className="flex h-11 w-11 items-center justify-center rounded-full bg-brand text-brand-foreground"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand text-brand-foreground"
               >
                 <Phone className="h-5 w-5" />
               </a>

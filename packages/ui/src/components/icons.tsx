@@ -33,6 +33,8 @@ import {
   MapPin as MapPinBase,
   MapTrifold as MapTrifoldBase,
   Medal as MedalBase,
+  Microphone as MicrophoneBase,
+  MicrophoneSlash as MicrophoneSlashBase,
   Moon as MoonBase,
   Moped as MopedBase,
   NavigationArrow as NavigationArrowBase,
@@ -41,6 +43,7 @@ import {
   Path as PathBase,
   PencilSimple as PencilSimpleBase,
   Phone as PhoneBase,
+  PhoneDisconnect as PhoneDisconnectBase,
   Play as PlayBase,
   Plus as PlusBase,
   RadioButton as RadioButtonBase,
@@ -99,11 +102,14 @@ export const Mail = withWeight(EnvelopeSimpleBase, "fill");
 export const Map = withWeight(MapTrifoldBase, "fill");
 export const MapPin = withWeight(MapPinBase, "fill");
 export const MessageCircle = withWeight(ChatCircleBase, "fill");
+export const Mic = withWeight(MicrophoneBase, "fill");
+export const MicOff = withWeight(MicrophoneSlashBase, "fill");
 export const Moon = withWeight(MoonBase, "fill");
 export const Navigation = withWeight(NavigationArrowBase, "fill");
 export const Package = withWeight(PackageBase, "fill");
 export const Pencil = withWeight(PencilSimpleBase, "fill");
 export const Phone = withWeight(PhoneBase, "fill");
+export const PhoneOff = withWeight(PhoneDisconnectBase, "fill");
 export const Play = withWeight(PlayBase, "fill");
 export const Send = withWeight(PaperPlaneTiltBase, "fill");
 export const Shield = withWeight(ShieldBase, "fill");

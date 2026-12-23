@@ -138,9 +138,14 @@ export function createApiClient({ baseUrl, storagePrefix }: { baseUrl: string; s
     return res;
   }
 
-  async function api<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
+  /** `keepalive` lets the request finish after the page is closed. */
+  async function api<T>(
+    path: string,
+    options: { method?: string; body?: unknown; keepalive?: boolean } = {}
+  ): Promise<T> {
     const res = await send(path, {
       method: options.method ?? "GET",
+      keepalive: options.keepalive,
       headers: options.body !== undefined ? { "Content-Type": "application/json" } : undefined,
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
     });
@@ -188,6 +193,7 @@ export function createApiClient({ baseUrl, storagePrefix }: { baseUrl: string; s
     api,
     apiForm,
     tokens,
+    refresh: refreshAccessToken,
     requestPasswordReset: (email: string) => anonymous("/auth/password-reset/", { email }),
     resetPassword: (uid: string, token: string, new_password: string) =>
       anonymous("/auth/password-reset/confirm/", { uid, token, new_password }),
