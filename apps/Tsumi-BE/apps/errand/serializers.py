@@ -25,6 +25,8 @@ class ErrandSerializer(serializers.ModelSerializer):
     stops = ErrandStopSerializer(many=True, read_only=True)
     contact_phone = serializers.SerializerMethodField()
     is_rated = serializers.SerializerMethodField()
+    # Set by visible_errands(). A new errand has no chat yet.
+    unread_messages = serializers.IntegerField(read_only=True, default=0)
 
     class Meta:
         model = Errand
@@ -48,6 +50,7 @@ class ErrandSerializer(serializers.ModelSerializer):
             "customer",
             "agent",
             "contact_phone",
+            "unread_messages",
             "is_rated",
             "created_at",
             "accepted_at",

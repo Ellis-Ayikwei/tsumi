@@ -11,6 +11,11 @@ kombu==5.4.2
 requests==2.32.3
 python-dotenv==1.0.1
 gunicorn==23.0.0
+# Realtime chat and calls: Channels, its Redis layer, and the server that holds the sockets.
+channels==4.3.2
+channels-redis==4.3.0
+uvicorn==0.58.0
+websockets==17.4
 
 # Dev
 black==24.10.0

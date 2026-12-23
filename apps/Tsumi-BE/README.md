@@ -13,6 +13,7 @@ apps/
   dispute/      Dispute open/resolve
   trust/        TrustBadge, UserBadge, `seed_badges` command
   notification/ in-app notifications
+  chat/         messages and voice calls between a customer and their runner, and the sockets that deliver them
   admin/        staff-only API used by apps/Tsumi-Admin-FE (label custom_admin)
   ApiConnectionStatus/  `/` liveness and `/health/` readiness
 ```
@@ -29,7 +30,11 @@ python manage.py migrate
 python manage.py seed_badges
 python manage.py createsuperuser
 python manage.py runserver
+uvicorn backend.asgi:application --port 8001 --reload   # chat and calls, in a second terminal; needs Redis
 ```
+
+Without Redis, run only `uvicorn backend.asgi:application --port 8000 --reload`: one process
+then serves both the API and the sockets. Point `NEXT_PUBLIC_REALTIME_URL` at `ws://localhost:8000`.
 
 Tests (SQLite in memory, no Redis or Postgres needed; migrations must exist):
 
@@ -71,10 +76,24 @@ Public endpoints (everything else requires a JWT):
 | Agents | `agents/me/` (GET/PATCH availability, vehicle), `agents/me/kyc/` (POST multipart) |
 | Errands | `errands/` (GET, POST), `errands/<id>/`, `errands/<id>/accept|release|start|deliver|confirm|cancel|rate/` |
 | Wallet | `wallet/`, `wallet/ledger/`, `wallet/deposits/`, `wallet/deposits/<reference>/`, `wallet/withdrawals/` |
+| Chat | `chat/<errand_id>/messages/` (GET, POST), `chat/<errand_id>/read/`, `chat/<errand_id>/call/`, `chat/calls/<call_id>/accept|end|signal/` |
 | Disputes | `disputes/` (GET, POST) |
 | Notifications | `notifications/`, `notifications/<id>/read/`, `notifications/read-all/` |
 | Trust | `trust/badges/`, `trust/users/<id>/badges/` |
 | Admin (staff) | `admin/stats/`, `admin/users/...`, `admin/errands/...`, `admin/disputes/...`, `admin/withdrawals/...`, `admin/ledger/`, `admin/badges/` |
+
+Chat and calls: apps write through the endpoints above and hear about changes on a
+WebSocket (any path on the realtime service). The first frame signs in:
+`{"type": "auth", "token": "<access token>"}`. The events are listed in
+`packages/ui/src/lib/realtime.ts`. Run the service as
+
+```bash
+uvicorn backend.asgi:application --host 0.0.0.0 --port $PORT --lifespan off \
+  --ws-max-size 4096 --ws-per-message-deflate false --timeout-graceful-shutdown 10
+```
+
+Calls go straight between the two browsers, or through Cloudflare's relay when they
+cannot reach each other (`CLOUDFLARE_TURN_KEY_ID`). The server never carries the sound.
 
 Background: `celery -A backend worker` and one `celery -A backend beat`
 (reconciles Paystack deposits whose webhook never arrived, every 10 minutes).

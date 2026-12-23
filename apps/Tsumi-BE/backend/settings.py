@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     "apps.wallet",
     "apps.errand",
     "apps.geo",
+    "apps.chat",
     "apps.trust",
     "apps.dispute",
     "apps.notification",
@@ -128,10 +129,29 @@ if REDIS_URL:
             "BACKEND": "django.core.cache.backends.redis.RedisCache",
             "LOCATION": REDIS_URL,
             "KEY_PREFIX": "tsumi",
+            "OPTIONS": {"socket_connect_timeout": 2, "socket_timeout": 2},
         }
     }
 else:
     CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+
+# Chat events travel from the API to the realtime service through Redis. Without it
+# they stay inside one process, so apps only see new messages when they poll.
+if REDIS_URL:
+    CHANNEL_LAYERS = {
+        "default": {
+            "BACKEND": "channels_redis.core.RedisChannelLayer",
+            "CONFIG": {
+                "prefix": "tsumi-rt",
+                # Shared by every socket on one realtime process; events past it are dropped.
+                "capacity": 2000,
+                # The read timeout must be longer than the layer's 5 second blocking read.
+                "hosts": [{"address": REDIS_URL, "socket_connect_timeout": 2, "socket_timeout": 10}],
+            },
+        }
+    }
+else:
+    CHANNEL_LAYERS = {"default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}}
 
 CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL", REDIS_URL or "redis://localhost:6379/0")
 CELERY_RESULT_BACKEND = os.getenv("CELERY_RESULT_BACKEND", CELERY_BROKER_URL)
@@ -181,6 +201,10 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 20,
     "DEFAULT_THROTTLE_RATES": {
         "auth": os.getenv("AUTH_THROTTLE_RATE", "10/min"),
+        "chat": "60/min",
+        "call": "10/min",
+        # Setup notes: a call needs about ten from each side.
+        "call_signal": "240/min",
     },
     "EXCEPTION_HANDLER": "backend.exception_handlers.custom_exception_handler",
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
@@ -198,7 +222,6 @@ SIMPLE_JWT = {
     "BLACKLIST_AFTER_ROTATION": True,
     "UPDATE_LAST_LOGIN": True,
     "ALGORITHM": "HS256",
-    # Shared with apps/backend-node (JWT_SECRET there) so sockets accept API tokens.
     "SIGNING_KEY": os.getenv("JWT_SIGNING_KEY", SECRET_KEY),
     "AUTH_HEADER_TYPES": ("Bearer",),
 }
@@ -235,6 +258,13 @@ PASSWORD_RESET_TIMEOUT = 60 * 60
 PAYSTACK_SECRET_KEY = os.getenv("PAYSTACK_SECRET_KEY", "")
 PAYSTACK_BASE_URL = os.getenv("PAYSTACK_BASE_URL", "https://api.paystack.co")
 PAYSTACK_TIMEOUT_SECONDS = int(os.getenv("PAYSTACK_TIMEOUT_SECONDS", 10))
+
+# Cloudflare Realtime TURN relays calls between phones on mobile data. Without a key,
+# calls only connect when the two networks allow a direct link (often just Wi-Fi).
+CLOUDFLARE_TURN_KEY_ID = os.getenv("CLOUDFLARE_TURN_KEY_ID", "")
+CLOUDFLARE_TURN_API_TOKEN = os.getenv("CLOUDFLARE_TURN_API_TOKEN", "")
+CLOUDFLARE_TURN_BASE_URL = os.getenv("CLOUDFLARE_TURN_BASE_URL", "https://rtc.live.cloudflare.com/v1/turn")
+CLOUDFLARE_TURN_TIMEOUT_SECONDS = int(os.getenv("CLOUDFLARE_TURN_TIMEOUT_SECONDS", 3))
 
 # Business rules. Money in pesewas, rates in basis points (1500 = 15%).
 TSUMI_CURRENCY = "GHS"

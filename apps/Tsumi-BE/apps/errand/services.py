@@ -14,10 +14,12 @@ full price to the customer. Each hold settles exactly once.
 
 from django.conf import settings
 from django.db import IntegrityError, transaction
-from django.db.models import Q
+from django.db.models import Count, OuterRef, Q, Subquery
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied
 
+from apps.chat.models import Message
 from apps.notification.services import notify
 from apps.trust.services import evaluate_badges
 from apps.User.models import AgentProfile
@@ -54,7 +56,19 @@ ACTIVE_AGENT_STATUSES = (S.ACCEPTED, S.IN_PROGRESS, S.DELIVERED)
 def visible_errands(user):
     """Errands this user may read: admins all; customers their own; agents
     their assigned errands plus open ones once KYC is approved."""
-    qs = Errand.objects.select_related("customer", "agent").prefetch_related("stops")
+    unread = (
+        Message.objects.with_current_runner()
+        .filter(errand=OuterRef("pk"), recipient=user, read_at=None)
+        .order_by()
+        .values("errand")
+        .annotate(n=Count("pk"))
+        .values("n")
+    )
+    qs = (
+        Errand.objects.select_related("customer", "agent")
+        .prefetch_related("stops")
+        .annotate(unread_messages=Coalesce(Subquery(unread), 0))
+    )
     if user.is_staff:
         return qs
     if user.is_agent:

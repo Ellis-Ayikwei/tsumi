@@ -29,8 +29,6 @@ from .serializer import (
 
 def token_response(user, status_code=status.HTTP_200_OK):
     refresh = RefreshToken.for_user(user)
-    # Copied into every access token; apps/backend-node reads user_type.
-    refresh["user_type"] = user.user_type
     return Response(
         {
             "access": str(refresh.access_token),

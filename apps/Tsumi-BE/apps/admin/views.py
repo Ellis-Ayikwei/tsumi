@@ -13,6 +13,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.response import Response
 
+from apps.chat.realtime import disconnect
 from apps.dispute import services as dispute_services
 from apps.dispute.models import Dispute
 from apps.dispute.serializers import DisputeResolveSerializer
@@ -176,6 +177,8 @@ def set_user_active(request, pk, active):
         raise PermissionDenied("Only a superuser can suspend another admin.")
     user.is_active = active
     user.save(update_fields=["is_active"])
+    if not active:
+        disconnect(user.pk)
     return Response(AdminUserSerializer(_annotated_users().get(pk=pk)).data)
 
 
