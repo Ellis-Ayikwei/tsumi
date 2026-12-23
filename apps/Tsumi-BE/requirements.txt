@@ -6,6 +6,8 @@ dj-database-url==2.3.0
 psycopg2-binary==2.9.10
 redis==5.2.1
 celery==5.4.0
+# Must match celery and redis: newer kombu refuses redis 5.x and the worker will not start.
+kombu==5.4.2
 requests==2.32.3
 python-dotenv==1.0.1
 gunicorn==23.0.0
