@@ -295,6 +295,8 @@ into my commit, and a checkout or stash can wipe hours of work.
   - `apps/Tsumi-BE`: Django REST API (current backend). Layout mirrors
     ScrubiMail-BE: `backend/` config package, `apps/<Module>/` domain apps,
     `Basemodel` with UUID ids, single error envelope, `backend/test_settings.py`.
+    Chat and calls live in `apps/chat`. Apps write over HTTP and listen on a WebSocket held by
+    the realtime service (the same code run by uvicorn, port 8001); events reach it through Redis.
   - `apps/Tsumi-Admin-FE`: admin console, Next.js 15 + shadcn/ui (Radix,
     Tailwind 3), served under `/admin`, port 3002.
   - `apps/Tsumi-Customer-FE` (port 3003) and `apps/Tsumi-Agent-FE` (port 3004):
@@ -306,8 +308,6 @@ into my commit, and a checkout or stash can wipe hours of work.
     Import with relative paths inside the package; apps import
     `@tsumi/ui/components/<name>` and `@tsumi/ui/lib/<name>`.
   - `apps/frontend`: marketing site and older customer/agent pages (Next.js 15), port 3000.
-  - `apps/backend-node`: Express + Socket.io realtime; `JWT_SECRET` must equal
-    the API's `JWT_SIGNING_KEY`.
   - `apps/mobile_customer` and `apps/mobile_agent`: Flutter apps (Riverpod,
     go_router) built only from `packages/tsumi_kit` (theme tokens matching
     `packages/ui`, API client, models, widgets). Platform folders come from
@@ -335,4 +335,4 @@ into my commit, and a checkout or stash can wipe hours of work.
   - Admin: `cd apps/Tsumi-Admin-FE && npm run typecheck && npm run build`
   - Customer / agent apps: `cd apps/Tsumi-Customer-FE` (or `Tsumi-Agent-FE`) `&& npm run typecheck && npm run build`
   - Flutter: `cd packages/tsumi_kit` (or `apps/mobile_customer`, `apps/mobile_agent`) `&& flutter pub get && flutter analyze && flutter test`
-  - Everything: `docker-compose up -d` (Postgres, Redis, API, worker, beat, node).
+  - Everything: `docker-compose up -d` (Postgres, Redis, API, realtime, worker, beat).

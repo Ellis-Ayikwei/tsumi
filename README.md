@@ -19,14 +19,13 @@ In Ghana and Africa, people want **reliability and peace of mind** when sending 
 
 ## 🏗️ Architecture
 
-This is a **Turborepo monorepo** containing four connected applications:
+This is a **Turborepo monorepo**:
 
 ```
 tsumi/
 ├── apps/
 │   ├── frontend/           # Next.js 15 + TailwindCSS web app
 │   ├── backend-py/         # Django REST Framework API
-│   ├── backend-node/       # Express + Socket.io real-time server
 │   └── mobile/             # Flutter app (iOS & Android)
 ├── shared/                 # Shared TypeScript types and constants
 ├── docker-compose.yml      # PostgreSQL, Redis, services
@@ -59,9 +58,6 @@ cp apps/frontend/env.example apps/frontend/.env
 # Python Backend
 cp apps/backend-py/env.example apps/backend-py/.env
 
-# Node Backend
-cp apps/backend-node/env.example apps/backend-node/.env
-
 # Mobile
 cp apps/mobile/env_example apps/mobile/.env
 ```
@@ -75,7 +71,7 @@ This starts:
 - **PostgreSQL** (port 5432)
 - **Redis** (port 6379)
 - **Django API** (port 8000)
-- **Node.js WebSocket** (port 3001)
+- **Realtime service** for chat and calls (port 8001)
 - **Celery Worker**
 
 ### 4. Initialize Database
@@ -123,7 +119,7 @@ Once the Django backend is running, visit:
 |-------|-----------|
 | **Frontend** | Next.js 15, TailwindCSS, Framer Motion, Zustand |
 | **Backend (Core)** | Django REST Framework, PostgreSQL, Celery |
-| **Backend (Real-Time)** | Express.js, Socket.io, Redis |
+| **Backend (Real-Time)** | Django Channels, uvicorn, Redis, WebRTC |
 | **Mobile** | Flutter 3, Riverpod, Google Maps SDK |
 | **Auth** | JWT (djangorestframework-simplejwt) |
 | **Payments** | Paystack API, MTN MoMo, Vodafone Cash |
@@ -216,14 +212,6 @@ python manage.py runserver
 python manage.py createsuperuser
 ```
 
-### Backend (Node)
-```bash
-cd apps/backend-node
-npm run dev        # Development with hot reload
-npm run build      # Build TypeScript
-npm start          # Production mode
-```
-
 ### Mobile (Flutter)
 ```bash
 cd apps/mobile
@@ -260,17 +248,6 @@ backend-py/
 ├── trust/                  # Trust badges system
 ├── manage.py
 └── requirements.txt
-```
-
-### Backend Node (`apps/backend-node`)
-```
-backend-node/
-├── src/
-│   ├── server.ts           # Express + Socket.io server
-│   ├── middleware/         # Auth middleware
-│   ├── services/           # Socket handlers
-│   └── types/              # TypeScript types
-└── package.json
 ```
 
 ### Mobile (`apps/mobile`)
