@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { AuthShell } from "@tsumi/ui/components/auth-shell";
 import { Logo } from "@tsumi/ui/components/logo";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -35,56 +36,42 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white dark:bg-gray-950">
-      {/* Navigation */}
-      <nav className="sticky top-0 z-50 border-b border-gray-200 dark:border-gray-800 bg-white/80 dark:bg-gray-950/80 backdrop-blur-sm">
-        <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
-            <Link href="/">
-              <Logo className="h-5 w-auto text-gray-900 dark:text-white" />
-            </Link>
-            <Link
-              href="/"
-              className="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white font-medium px-3 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
-            >
-              Back to Home
-            </Link>
-          </div>
-        </div>
-      </nav>
-
-      {/* Login Form */}
-      <div className="flex items-center justify-center px-4 py-16">
-        <div className="w-full max-w-md border border-gray-200 dark:border-gray-800 p-8 bg-white dark:bg-gray-900 rounded-2xl shadow-lg">
-        <h1 className="text-2xl font-bold mb-6 text-gray-900 dark:text-white">Sign in</h1>
+    <AuthShell>
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-6 py-12 text-gray-900 dark:text-white md:px-8">
+        <Link href="/" className="mb-12 self-start">
+          <Logo className="h-7 w-auto" />
+        </Link>
+        <h1 className="mb-8 text-4xl font-bold tracking-tight">Sign in</h1>
         <form onSubmit={onSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm text-gray-600 dark:text-gray-400 mb-1">Email</label>
+            <label htmlFor="email" className="mb-1.5 block text-sm font-medium">Email</label>
             <input
+              id="email"
               type="email"
               autoComplete="username"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
               required
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 text-gray-900 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="h-12 w-full rounded-xl border-2 border-transparent bg-gray-100 px-4 outline-none focus:border-gray-900 dark:bg-gray-800 dark:focus:border-white"
             />
           </div>
           <div>
-            <label className="block text-sm text-gray-600 dark:text-gray-400 mb-1">Password</label>
+            <label htmlFor="password" className="mb-1.5 block text-sm font-medium">Password</label>
             <input
+              id="password"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 text-gray-900 dark:text-white rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="h-12 w-full rounded-xl border-2 border-transparent bg-gray-100 px-4 outline-none focus:border-gray-900 dark:bg-gray-800 dark:focus:border-white"
             />
           </div>
-          {error && <p className="text-sm text-red-600">{error}</p>}
+          {error && <p className="text-sm text-red-600 dark:text-red-400" role="alert">{error}</p>}
           <button
             type="submit"
             disabled={loading}
-            className="w-full px-4 py-2 bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-lg hover:opacity-90 transition-opacity disabled:opacity-50"
+            className="h-12 w-full rounded-xl bg-gray-900 font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50 dark:bg-white dark:text-gray-900"
           >
             {loading ? "Signing in..." : "Sign in"}
           </button>
@@ -92,8 +79,7 @@ export default function LoginPage() {
         <p className="text-sm text-gray-600 dark:text-gray-400 mt-4">
           No account? <Link href={`/auth/signup${nextQuery}`} className="underline hover:text-gray-900 dark:hover:text-white">Create one</Link>
         </p>
-        </div>
       </div>
-    </div>
+    </AuthShell>
   );
 }

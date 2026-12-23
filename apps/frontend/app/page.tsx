@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { Logo } from "@tsumi/ui/components/logo";
+import { Street, StreetStop } from "@tsumi/ui/components/street";
 
 import { HomeErrandForm } from "@/components/home-errand-form";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -46,12 +47,13 @@ const HOW = [
   },
 ];
 
+// In street order: the drawings join into one route.
 const ERRANDS = [
-  { name: "Deliveries", examples: "Parcels, documents, food, the charger you left at the office." },
-  { name: "Pickups", examples: "A repaired laptop, an order from your tailor, a parcel from the post office." },
-  { name: "Shopping", examples: "Groceries from Makola, medicine, a gas refill." },
-  { name: "Anything else", examples: "Queue at an office, pay a bill, drop off your laundry." },
-];
+  { stop: "deliver", name: "Deliveries", examples: "Parcels, documents, food, the charger you left at the office." },
+  { stop: "pickup", name: "Pickups", examples: "A repaired laptop, an order from your tailor, a parcel from the post office." },
+  { stop: "shop", name: "Shopping", examples: "Groceries from Makola, medicine, a gas refill." },
+  { stop: "queue", name: "Anything else", examples: "Queue at an office, pay a bill, drop off your laundry." },
+] as const;
 
 const RUNNER_POINTS = [
   "Keep 85% of every errand price. You see exactly what you'll earn before you accept.",
@@ -242,21 +244,24 @@ export default function Home() {
 
         <section className="mx-auto max-w-6xl px-5 py-20">
           <h2 className={`${styles.title} max-w-xl`}>What people send runners for</h2>
-          <dl className="mt-10 grid gap-x-12 sm:grid-cols-2">
-            {ERRANDS.map((e) => (
-              <div key={e.name} className="border-t border-[var(--line)] py-6">
-                <dt className={styles.headline}>{e.name}</dt>
-                <dd className={`${styles.body} mt-1.5 text-[var(--muted)]`}>{e.examples}</dd>
-              </div>
+          <ul className="mt-10 grid gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+            {ERRANDS.map((e, i) => (
+              <li key={e.name}>
+                <StreetStop stop={e.stop} first={i === 0} last={i === ERRANDS.length - 1} className="block w-full" />
+                <div className="pr-6 pt-5">
+                  <h3 className={styles.headline}>{e.name}</h3>
+                  <p className={`${styles.body} mt-1.5 text-[var(--muted)]`}>{e.examples}</p>
+                </div>
+              </li>
             ))}
-          </dl>
+          </ul>
           <a href={postErrandHref} className={`${primaryButton} mt-8`}>
             Post an errand
           </a>
         </section>
 
-        <section id="runners" className="bg-[var(--band)] text-[var(--band-fg)]">
-          <div className="mx-auto grid max-w-6xl gap-12 px-5 py-20 lg:grid-cols-12">
+        <section id="runners" className={styles.night}>
+          <div className="mx-auto grid max-w-6xl gap-12 px-5 pt-20 lg:grid-cols-12">
             <div className="lg:col-span-5">
               <h2 className={styles.title}>Run errands on your own time</h2>
               <p className={`${styles.body} mt-5 max-w-md opacity-70`}>
@@ -264,7 +269,7 @@ export default function Home() {
               </p>
               <Link
                 href="/become-a-runner"
-                className="mt-8 inline-flex h-12 items-center justify-center rounded-xl bg-[var(--band-fg)] px-6 font-semibold text-[var(--band)] transition-opacity hover:opacity-90"
+                className="mt-8 inline-flex h-12 items-center justify-center rounded-xl bg-white px-6 font-semibold text-[#141414] transition-opacity hover:opacity-90"
               >
                 Become a runner
               </Link>
@@ -277,6 +282,7 @@ export default function Home() {
               ))}
             </ul>
           </div>
+          <Street time="night" className="block h-64 w-full sm:h-[43vw]" />
         </section>
 
         <section id="questions" className="mx-auto grid max-w-6xl gap-10 px-5 py-20 lg:grid-cols-12">

@@ -5,10 +5,10 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { ApiError, type ApiClient } from "../lib/api";
+import { AuthLayout } from "./auth-layout";
 import { Button } from "./button";
 import { Input } from "./input";
 import { Label } from "./label";
-import { Logo } from "./logo";
 
 /** Login and sign-up screen shared by the customer and agent apps. */
 export function AuthScreen({
@@ -63,12 +63,7 @@ export function AuthScreen({
   );
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-6 pb-safe pt-safe">
-      <div className="flex flex-1 flex-col justify-end pb-8 pt-16">
-        <Logo className="mb-8 h-7 w-auto self-start" />
-        <h1 className="text-4xl font-bold tracking-tight">{heading}</h1>
-        <p className="mt-2 text-muted-foreground">{tagline}</p>
-      </div>
+    <AuthLayout time={userType === "agent" ? "night" : "day"} heading={heading} tagline={tagline}>
       <form onSubmit={submit} className="grid gap-4 pb-8">
         {mode === "signup" && (
           <div className="grid grid-cols-2 gap-3">
@@ -90,6 +85,11 @@ export function AuthScreen({
           minLength: mode === "signup" ? 8 : undefined,
           autoComplete: mode === "signup" ? "new-password" : "current-password",
         })}
+        {mode === "login" && (
+          <Link href="/forgot-password" className="justify-self-end text-sm font-medium underline">
+            Forgot password?
+          </Link>
+        )}
         {error && (
           <p role="alert" className="text-sm text-destructive">
             {error}
@@ -116,6 +116,6 @@ export function AuthScreen({
           )}
         </p>
       </form>
-    </div>
+    </AuthLayout>
   );
 }

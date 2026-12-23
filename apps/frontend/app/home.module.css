@@ -47,6 +47,13 @@
   background: linear-gradient(to bottom right, var(--hero-from), var(--paper), var(--hero-to));
 }
 
+/* The runner section, in the night sky of the street drawn below its text. */
+.night {
+  --brand: #ffffff;
+  background: #17223d;
+  color: #ffffff;
+}
+
 .page :focus-visible:not(input) {
   outline: 2px solid var(--brand);
   outline-offset: 3px;
