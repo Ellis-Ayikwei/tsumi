@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { Segmented } from "@tsumi/ui/components/controls";
 import { AppHeader } from "@tsumi/ui/components/mobile-shell";
+import { StateIcon } from "@tsumi/ui/components/state-icon";
 import { EmptyState, ErrorState, LoadingList } from "@tsumi/ui/components/states";
 import { qs } from "@tsumi/ui/lib/api";
 import type { Errand, Page } from "@tsumi/ui/lib/types";
@@ -44,7 +45,10 @@ export default function ErrandsPage() {
         {isLoading && <LoadingList />}
         {error && <ErrorState error={error} onRetry={() => refetch()} />}
         {data?.results.length === 0 && (
-          <EmptyState title={tab === "active" ? "Nothing in progress" : "No past errands yet"} />
+          <EmptyState
+            icon={<StateIcon name={tab === "active" ? "box" : "clipboard"} />}
+            title={tab === "active" ? "Nothing in progress" : "No past errands yet"}
+          />
         )}
         <div className="space-y-3">
           {data?.results.map((errand) => <ErrandCard key={errand.id} errand={errand} />)}

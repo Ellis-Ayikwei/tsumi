@@ -7,10 +7,11 @@ import { toast } from "sonner";
 
 import { Button } from "@tsumi/ui/components/button";
 import { ChoiceChips } from "@tsumi/ui/components/controls";
-import { Camera, CheckCircle2, Clock } from "@tsumi/ui/components/icons";
+import { Camera, CheckCircle2 } from "@tsumi/ui/components/icons";
 import { Input } from "@tsumi/ui/components/input";
 import { Label } from "@tsumi/ui/components/label";
 import { AppHeader } from "@tsumi/ui/components/mobile-shell";
+import { StateIcon } from "@tsumi/ui/components/state-icon";
 import { ErrorState, LoadingList } from "@tsumi/ui/components/states";
 import { ApiError } from "@tsumi/ui/lib/api";
 import type { AgentMe, AgentProfile } from "@tsumi/ui/lib/types";
@@ -126,9 +127,9 @@ export default function VerifyPage() {
         <AppHeader back title="Verification" />
         <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
           {status === "approved" ? (
-            <CheckCircle2 className="h-16 w-16 text-brand" aria-hidden />
+            <StateIcon name="shield" className="h-16 w-16 text-brand" />
           ) : (
-            <Clock className="h-16 w-16 text-muted-foreground" aria-hidden />
+            <StateIcon name="hourglass" className="h-16 w-16" />
           )}
           <h1 className="text-2xl font-bold">{status === "approved" ? "You're verified" : "We're reviewing your ID"}</h1>
           <p className="text-muted-foreground">

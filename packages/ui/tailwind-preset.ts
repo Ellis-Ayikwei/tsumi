@@ -106,6 +106,30 @@ const preset: Partial<Config> = {
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
       },
+      // Used by state-icon.tsx. Every loop rests for most of its length.
+      keyframes: {
+        draw: {
+          from: { strokeDasharray: "1 1", strokeDashoffset: "1" },
+          to: { strokeDasharray: "1 1", strokeDashoffset: "0" },
+        },
+        swing: {
+          "0%, 30%, 100%": { transform: "rotate(0)" },
+          "5%, 15%": { transform: "rotate(12deg)" },
+          "10%, 20%": { transform: "rotate(-12deg)" },
+        },
+        turn: { "0%, 70%": { transform: "rotate(0)" }, "90%, 100%": { transform: "rotate(180deg)" } },
+        look: {
+          "0%, 40%, 100%": { transform: "translate(0, 0)" },
+          "10%, 20%": { transform: "translate(-12%, 6%)" },
+          "30%": { transform: "translate(8%, -4%)" },
+        },
+      },
+      animation: {
+        draw: "draw 0.9s ease-out",
+        swing: "swing 4s 1s ease-in-out infinite",
+        turn: "turn 4s 1s ease-in-out infinite",
+        look: "look 5s 1s ease-in-out infinite",
+      },
     },
   },
   plugins: [animate, tokens],

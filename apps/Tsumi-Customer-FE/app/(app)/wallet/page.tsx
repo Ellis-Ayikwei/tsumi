@@ -7,6 +7,7 @@ import { Button } from "@tsumi/ui/components/button";
 import { Plus, ShieldCheck } from "@tsumi/ui/components/icons";
 import { LedgerRow } from "@tsumi/ui/components/ledger-row";
 import { AppHeader } from "@tsumi/ui/components/mobile-shell";
+import { StateIcon } from "@tsumi/ui/components/state-icon";
 import { EmptyState, ErrorState, LoadingList } from "@tsumi/ui/components/states";
 import { formatGhs } from "@tsumi/ui/lib/money";
 import type { LedgerEntry, Page, WalletSummary } from "@tsumi/ui/lib/types";
@@ -45,7 +46,7 @@ export default function WalletPage() {
           <h2 className="mb-1 text-lg font-semibold">Activity</h2>
           {ledger.isLoading && <LoadingList />}
           {ledger.error && <ErrorState error={ledger.error} onRetry={() => ledger.refetch()} />}
-          {ledger.data?.results.length === 0 && <EmptyState title="No activity yet" hint="Top ups, errand payments and refunds show here." />}
+          {ledger.data?.results.length === 0 && <EmptyState icon={<StateIcon name="wallet" />} title="No activity yet" hint="Top ups, errand payments and refunds show here." />}
           <div className="divide-y">
             {ledger.data?.results.map((entry) => <LedgerRow key={entry.id} entry={entry} errandHref="/errands" />)}
           </div>

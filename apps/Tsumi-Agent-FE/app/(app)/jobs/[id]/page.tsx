@@ -8,9 +8,10 @@ import { toast } from "sonner";
 import { ActionSheet } from "@tsumi/ui/components/action-sheet";
 import { Button } from "@tsumi/ui/components/button";
 import { DisputeSheet } from "@tsumi/ui/components/dispute-sheet";
-import { CheckCircle2, Hourglass, Navigation, Phone, Play } from "@tsumi/ui/components/icons";
+import { CheckCircle2, Navigation, Phone, Play } from "@tsumi/ui/components/icons";
 import { AppHeader } from "@tsumi/ui/components/mobile-shell";
 import { RouteMap } from "@tsumi/ui/components/route-map";
+import { StateIcon } from "@tsumi/ui/components/state-icon";
 import { ErrorState, LoadingList } from "@tsumi/ui/components/states";
 import { StatusBadge } from "@tsumi/ui/components/status-badge";
 import { StopMarker } from "@tsumi/ui/components/stop-marker";
@@ -178,7 +179,7 @@ export default function JobDetailPage({ params }: { params: Promise<{ id: string
           )}
           {job.status === "delivered" && (
             <div className="flex items-center gap-3 rounded-2xl bg-muted/60 p-4 text-sm">
-              <Hourglass className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+              <StateIcon name="hourglass" className="h-8 w-8" />
               Waiting for {job.customer.display_name} to confirm. You&apos;ll be notified when {formatGhs(job.agent_payout_pesewas)} lands in your wallet.
             </div>
           )}

@@ -1,17 +1,21 @@
 import Link from "next/link";
-import type { CSSProperties } from "react";
 import { Logo } from "@tsumi/ui/components/logo";
-import { Street, StreetStop } from "@tsumi/ui/components/street";
+import handover from "@tsumi/ui/images/handover.webp";
+import runnerNight from "@tsumi/ui/images/runner-night.webp";
 
 import { HomeErrandForm } from "@/components/home-errand-form";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { postErrandHref, signInHref } from "@/lib/app-links";
 
+import errandDelivery from "./errand-delivery.webp";
+import errandPickup from "./errand-pickup.webp";
+import errandQueue from "./errand-queue.webp";
+import errandShopping from "./errand-shopping.webp";
 import styles from "./home.module.css";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 
-// Example errand shown in the hero ticket. Fee split follows the platform rule:
+// Example errand shown in the ticket. Fee split follows the platform rule:
 // 15% of the price, floored, and the runner gets the rest (4500 -> 675 + 3825).
 const EXAMPLE = {
   title: "Buy medicine at the pharmacy",
@@ -21,11 +25,11 @@ const EXAMPLE = {
   fee: "GHS 6.75",
 };
 
-const TICKET_STEPS: { label: string; state: "done" | "now" | "next"; at: string }[] = [
-  { label: `Posted. ${EXAMPLE.price} moved to TsumiSafe`, state: "done", at: "0.3s" },
-  { label: "Runner accepted", state: "done", at: "1.2s" },
-  { label: "On the way", state: "now", at: "1.6s" },
-  { label: "You confirm, runner is paid", state: "next", at: "0s" },
+const TICKET_STEPS: { label: string; state: "done" | "now" | "next" }[] = [
+  { label: `Posted. ${EXAMPLE.price} moved to TsumiSafe`, state: "done" },
+  { label: "Runner accepted", state: "done" },
+  { label: "On the way", state: "now" },
+  { label: "You confirm, runner is paid", state: "next" },
 ];
 
 const HOW = [
@@ -47,13 +51,32 @@ const HOW = [
   },
 ];
 
-// In street order: the drawings join into one route.
 const ERRANDS = [
-  { stop: "deliver", name: "Deliveries", examples: "Parcels, documents, food, the charger you left at the office." },
-  { stop: "pickup", name: "Pickups", examples: "A repaired laptop, an order from your tailor, a parcel from the post office." },
-  { stop: "shop", name: "Shopping", examples: "Groceries from Makola, medicine, a gas refill." },
-  { stop: "queue", name: "Anything else", examples: "Queue at an office, pay a bill, drop off your laundry." },
-] as const;
+  {
+    image: errandDelivery,
+    alt: "A runner hands an envelope and a charger to a man in his office.",
+    name: "Deliveries",
+    examples: "Parcels, documents, food, the charger you left at the office.",
+  },
+  {
+    image: errandPickup,
+    alt: "A tailor passes a finished wax-print dress to a runner from his kiosk.",
+    name: "Pickups",
+    examples: "A repaired laptop, an order from your tailor, a parcel from the post office.",
+  },
+  {
+    image: errandShopping,
+    alt: "A runner checks a shopping list while a market woman fills the basket with tomatoes.",
+    name: "Shopping",
+    examples: "Groceries from Makola, medicine, a gas refill.",
+  },
+  {
+    image: errandQueue,
+    alt: "A runner holding forms waits second in a queue at an office window.",
+    name: "Anything else",
+    examples: "Queue at an office, pay a bill, drop off your laundry.",
+  },
+];
 
 const RUNNER_POINTS = [
   "Keep 85% of every errand price. You see exactly what you'll earn before you accept.",
@@ -106,10 +129,8 @@ const jsonLd = {
   contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: "support@tsumi.gh" },
 };
 
-// Size classes stay out of the shared colour classes so no two heights compete.
 const brandButton =
   "inline-flex items-center justify-center rounded-xl bg-[var(--brand)] font-semibold text-[var(--brand-fg)] transition-colors hover:bg-[var(--brand-ink)]";
-const primaryButton = `${brandButton} h-12 px-6`;
 
 export default function Home() {
   return (
@@ -117,7 +138,7 @@ export default function Home() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
       <header className={`${styles.header} sticky top-0 z-40 border-b border-[var(--line)] backdrop-blur-md`}>
-        <nav aria-label="Main" className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-5">
+        <nav aria-label="Main" className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-5 sm:gap-6">
           <Link href="/" className="flex min-h-11 items-center">
             <Logo className="h-5 w-auto" />
           </Link>
@@ -126,12 +147,12 @@ export default function Home() {
             <a href="#runners" className="flex min-h-11 items-center px-3 hover:text-[var(--ink)]">Become a runner</a>
             <a href="#questions" className="flex min-h-11 items-center px-3 hover:text-[var(--ink)]">Questions</a>
           </div>
-          <div className="flex items-center gap-1 sm:gap-2">
+          <div className="flex items-center sm:gap-2">
             <ThemeToggle />
-            <a href={signInHref} className="flex h-11 items-center whitespace-nowrap rounded-lg px-2 text-[15px] font-medium hover:bg-black/5 sm:px-3">
+            <a href={signInHref} className="flex h-11 items-center whitespace-nowrap rounded-lg px-1.5 text-[15px] font-medium hover:bg-black/5 sm:px-3">
               Sign in
             </a>
-            <a href={postErrandHref} className={`${brandButton} h-11 whitespace-nowrap px-3 text-[15px] sm:px-4`}>
+            <a href={postErrandHref} className={`${brandButton} h-11 whitespace-nowrap px-2.5 text-[15px] sm:px-4`}>
               Post an errand
             </a>
           </div>
@@ -139,9 +160,18 @@ export default function Home() {
       </header>
 
       <main>
-        <div className={styles.hero}>
-        <section className="mx-auto grid max-w-6xl gap-12 px-5 pb-20 pt-14 md:pt-20 lg:grid-cols-12 lg:items-center lg:gap-10">
-          <div className="lg:col-span-7">
+        <div className="relative">
+        {/* Plain img: the Cloudflare build has no image optimizer, so the file is already sized and compressed. */}
+        <img
+          src={handover.src}
+          width={handover.width}
+          height={handover.height}
+          fetchPriority="high"
+          alt="A Tsumi runner in a green shirt hands a paper bag to a customer at her gate in Accra. She has her phone ready to confirm."
+          className="block h-56 w-full object-cover object-[50%_45%] sm:h-96 lg:absolute lg:inset-y-0 lg:right-0 lg:h-full lg:w-[42%]"
+        />
+        <section className="mx-auto max-w-6xl px-5 pb-16 pt-10 lg:pt-20">
+          <div className="lg:w-[56%]">
             <h1 className={`${styles.display} text-balance`}>
               Send someone. Pay when it&apos;s done.
             </h1>
@@ -154,70 +184,68 @@ export default function Home() {
               You set the price on the next step. Pay with mobile money or card through Paystack.
             </p>
           </div>
-
-          <figure className="lg:col-span-5" aria-label="Example errand showing where the money is held">
-            <div className={`${styles.ticket} p-6`}>
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="font-semibold">{EXAMPLE.title}</p>
-                  <p className="mt-0.5 text-sm text-[var(--muted)]">{EXAMPLE.route}</p>
-                </div>
-                <p className={`${styles.money} whitespace-nowrap text-lg font-bold`}>{EXAMPLE.price}</p>
-              </div>
-
-              <div className="mt-8">
-                <div className={styles.track} aria-hidden>
-                  <div className={styles.trackFill} />
-                  <span className={styles.node} style={{ left: "0%" }} />
-                  <span className={`${styles.node} ${styles.nodeHeld}`} style={{ left: "50%" }} />
-                  <span className={styles.node} style={{ left: "100%" }} />
-                  <span className={`${styles.chip} ${styles.money}`}>{EXAMPLE.price}</span>
-                </div>
-                <div className="mt-5 grid grid-cols-3 text-sm">
-                  <span>You</span>
-                  <span className="text-center font-semibold">TsumiSafe</span>
-                  <span className="text-right text-[var(--muted)]">Runner</span>
-                </div>
-                <p className="mt-2 text-center text-sm text-[var(--muted)]">Held until you confirm.</p>
-              </div>
-
-              <ol className="mt-6 space-y-3 border-t border-[var(--line)] pt-5 text-[15px]">
-                {TICKET_STEPS.map((s) => (
-                  <li
-                    key={s.label}
-                    className={`flex items-center gap-3 ${s.state === "next" ? "text-[var(--muted)]" : styles.step}`}
-                    style={{ "--at": s.at } as CSSProperties}
-                  >
-                    <span
-                      aria-hidden
-                      className={`h-3 w-3 shrink-0 rounded-full border-2 ${
-                        s.state === "done"
-                          ? `${styles.stepDot} border-[var(--brand)] bg-[var(--brand)]`
-                          : s.state === "now"
-                            ? `${styles.stepDot} border-[var(--brand)] bg-[var(--card)]`
-                            : "border-[var(--line)] bg-[var(--card)]"
-                      }`}
-                    />
-                    <span className={s.state === "now" ? "font-semibold" : undefined}>{s.label}</span>
-                  </li>
-                ))}
-              </ol>
-
-              <dl className={`${styles.money} mt-5 grid grid-cols-2 gap-y-1 rounded-xl bg-[var(--field)] px-4 py-3 text-sm`}>
-                <dt className="text-[var(--muted)]">Runner receives</dt>
-                <dd className="text-right font-medium">{EXAMPLE.runnerGets}</dd>
-                <dt className="text-[var(--muted)]">Tsumi fee (15%)</dt>
-                <dd className="text-right font-medium">{EXAMPLE.fee}</dd>
-              </dl>
-            </div>
-          </figure>
         </section>
         </div>
 
         <section id="how-it-works" className="border-t border-[var(--line)] bg-[var(--surface)]">
           <div className="mx-auto grid max-w-6xl gap-12 px-5 py-20 lg:grid-cols-12">
-            <div className="lg:col-span-4">
+            <div className="lg:col-span-5">
               <h2 className={styles.title}>Where your money is at every step</h2>
+              <figure className="mt-10" aria-label="Example errand showing where the money is held">
+                <div className={`${styles.ticket} p-6`}>
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <p className="font-semibold">{EXAMPLE.title}</p>
+                      <p className="mt-0.5 text-sm text-[var(--muted)]">{EXAMPLE.route}</p>
+                    </div>
+                    <p className={`${styles.money} whitespace-nowrap text-lg font-bold`}>{EXAMPLE.price}</p>
+                  </div>
+
+                  <div className="mt-8">
+                    <div className={styles.track} aria-hidden>
+                      <div className={styles.trackFill} />
+                      <span className={styles.node} style={{ left: "0%" }} />
+                      <span className={`${styles.node} ${styles.nodeHeld}`} style={{ left: "50%" }} />
+                      <span className={styles.node} style={{ left: "100%" }} />
+                      <span className={`${styles.chip} ${styles.money}`}>{EXAMPLE.price}</span>
+                    </div>
+                    <div className="mt-5 grid grid-cols-3 text-sm">
+                      <span>You</span>
+                      <span className="text-center font-semibold">TsumiSafe</span>
+                      <span className="text-right text-[var(--muted)]">Runner</span>
+                    </div>
+                    <p className="mt-2 text-center text-sm text-[var(--muted)]">Held until you confirm.</p>
+                  </div>
+
+                  <ol className="mt-6 space-y-3 border-t border-[var(--line)] pt-5 text-[15px]">
+                    {TICKET_STEPS.map((s) => (
+                      <li
+                        key={s.label}
+                        className={`flex items-center gap-3 ${s.state === "next" ? "text-[var(--muted)]" : ""}`}
+                      >
+                        <span
+                          aria-hidden
+                          className={`h-3 w-3 shrink-0 rounded-full border-2 ${
+                            s.state === "done"
+                              ? "border-[var(--brand)] bg-[var(--brand)]"
+                              : s.state === "now"
+                                ? "border-[var(--brand)] bg-[var(--card)]"
+                                : "border-[var(--line)] bg-[var(--card)]"
+                          }`}
+                        />
+                        <span className={s.state === "now" ? "font-semibold" : undefined}>{s.label}</span>
+                      </li>
+                    ))}
+                  </ol>
+
+                  <dl className={`${styles.money} mt-5 grid grid-cols-2 gap-y-1 rounded-xl bg-[var(--field)] px-4 py-3 text-sm`}>
+                    <dt className="text-[var(--muted)]">Runner receives</dt>
+                    <dd className="text-right font-medium">{EXAMPLE.runnerGets}</dd>
+                    <dt className="text-[var(--muted)]">Tsumi fee (15%)</dt>
+                    <dd className="text-right font-medium">{EXAMPLE.fee}</dd>
+                  </dl>
+                </div>
+              </figure>
               <div className="mt-8 border-l-2 border-[var(--ink)] pl-5">
                 <p className="font-semibold">If something goes wrong</p>
                 <p className="mt-2 leading-relaxed text-[var(--muted)]">
@@ -226,7 +254,7 @@ export default function Home() {
                 </p>
               </div>
             </div>
-            <ol className="divide-y divide-[var(--line)] border-y border-[var(--line)] lg:col-span-7 lg:col-start-6">
+            <ol className="divide-y divide-[var(--line)] self-start border-y border-[var(--line)] lg:col-span-6 lg:col-start-7">
               {HOW.map((step, i) => (
                 <li key={step.title} className="grid grid-cols-[3rem_1fr] gap-2 py-7">
                   <span className={`${styles.title} ${styles.money} text-[var(--brand)]`} aria-hidden>
@@ -244,18 +272,23 @@ export default function Home() {
 
         <section className="mx-auto max-w-6xl px-5 py-20">
           <h2 className={`${styles.title} max-w-xl`}>What people send runners for</h2>
-          <ul className="mt-10 grid gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
-            {ERRANDS.map((e, i) => (
+          <ul className="mt-10 grid gap-x-6 gap-y-12 sm:grid-cols-2">
+            {ERRANDS.map((e) => (
               <li key={e.name}>
-                <StreetStop stop={e.stop} first={i === 0} last={i === ERRANDS.length - 1} className="block w-full" />
-                <div className="pr-6 pt-5">
-                  <h3 className={styles.headline}>{e.name}</h3>
-                  <p className={`${styles.body} mt-1.5 text-[var(--muted)]`}>{e.examples}</p>
-                </div>
+                <img
+                  src={e.image.src}
+                  width={e.image.width}
+                  height={e.image.height}
+                  loading="lazy"
+                  alt={e.alt}
+                  className="block h-auto w-full rounded-2xl"
+                />
+                <h3 className={`${styles.headline} mt-5`}>{e.name}</h3>
+                <p className={`${styles.body} mt-1.5 text-[var(--muted)]`}>{e.examples}</p>
               </li>
             ))}
           </ul>
-          <a href={postErrandHref} className={`${primaryButton} mt-8`}>
+          <a href={postErrandHref} className={`${brandButton} mt-12 h-12 px-6`}>
             Post an errand
           </a>
         </section>
@@ -282,7 +315,16 @@ export default function Home() {
               ))}
             </ul>
           </div>
-          <Street time="night" className="block h-64 w-full sm:h-[43vw]" />
+          <div className={`${styles.nightScene} mt-10`}>
+            <img
+              src={runnerNight.src}
+              width={runnerNight.width}
+              height={runnerNight.height}
+              loading="lazy"
+              alt="A runner walks home at night, smiling at her phone, past a food seller, a lit kiosk and a taxi."
+              className="block h-80 w-full object-cover object-[36%_100%] sm:h-[46vw] sm:max-h-[52rem]"
+            />
+          </div>
         </section>
 
         <section id="questions" className="mx-auto grid max-w-6xl gap-10 px-5 py-20 lg:grid-cols-12">

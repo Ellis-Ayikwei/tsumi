@@ -9,6 +9,7 @@ import { Bell, Plus, ShieldCheck } from "@tsumi/ui/components/icons";
 import { AppHeader } from "@tsumi/ui/components/mobile-shell";
 import { useSession } from "@tsumi/ui/components/session-gate";
 import { EmptyState, ErrorState, LoadingList } from "@tsumi/ui/components/states";
+import customerRelaxed from "@tsumi/ui/images/customer-relaxed.webp";
 import { formatGhs } from "@tsumi/ui/lib/money";
 import type { Errand, ErrandType, NotificationPage, Page, WalletSummary } from "@tsumi/ui/lib/types";
 
@@ -127,6 +128,16 @@ export default function HomePage() {
           {active.error && <ErrorState error={active.error} onRetry={() => active.refetch()} />}
           {active.data?.results.length === 0 && (
             <EmptyState
+              icon={
+                <img
+                  src={customerRelaxed.src}
+                  width={customerRelaxed.width}
+                  height={customerRelaxed.height}
+                  loading="lazy"
+                  alt=""
+                  className="mb-3 h-auto w-full rounded-2xl"
+                />
+              }
               title="No errands in progress"
               hint="Post one and a verified runner picks it up."
               action={

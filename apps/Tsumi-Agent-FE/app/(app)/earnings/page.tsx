@@ -21,6 +21,7 @@ import { Label } from "@tsumi/ui/components/label";
 import { LedgerRow } from "@tsumi/ui/components/ledger-row";
 import { AppHeader } from "@tsumi/ui/components/mobile-shell";
 import { useSession } from "@tsumi/ui/components/session-gate";
+import { StateIcon } from "@tsumi/ui/components/state-icon";
 import { EmptyState, ErrorState, LoadingList } from "@tsumi/ui/components/states";
 import { StatusBadge } from "@tsumi/ui/components/status-badge";
 import { ApiError } from "@tsumi/ui/lib/api";
@@ -164,7 +165,7 @@ export default function EarningsPage() {
           <h2 className="mb-1 text-lg font-semibold">Activity</h2>
           {ledger.isLoading && <LoadingList />}
           {ledger.error && <ErrorState error={ledger.error} onRetry={() => ledger.refetch()} />}
-          {ledger.data?.results.length === 0 && <EmptyState title="No earnings yet" hint="Finish a job and your payout shows up here." />}
+          {ledger.data?.results.length === 0 && <EmptyState icon={<StateIcon name="wallet" />} title="No earnings yet" hint="Finish a job and your payout shows up here." />}
           <div className="divide-y">
             {ledger.data?.results.map((entry) => <LedgerRow key={entry.id} entry={entry} errandHref="/jobs" />)}
           </div>

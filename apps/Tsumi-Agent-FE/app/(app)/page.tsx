@@ -18,6 +18,7 @@ import {
 } from "@tsumi/ui/components/drawer";
 import { Bell, ShieldAlert, Wifi, WifiOff } from "@tsumi/ui/components/icons";
 import { AppHeader } from "@tsumi/ui/components/mobile-shell";
+import { StateIcon } from "@tsumi/ui/components/state-icon";
 import { EmptyState, ErrorState, LoadingList } from "@tsumi/ui/components/states";
 import { ApiError } from "@tsumi/ui/lib/api";
 import { formatGhs } from "@tsumi/ui/lib/money";
@@ -167,7 +168,7 @@ export default function JobsPage() {
             {jobs.isLoading && <LoadingList />}
             {jobs.error && <ErrorState error={jobs.error} onRetry={() => jobs.refetch()} />}
             {jobs.data?.results.length === 0 && (
-              <EmptyState title="No open jobs right now" hint="Stay online. We check for new errands every few seconds." />
+              <EmptyState icon={<StateIcon name="search" />} title="No open jobs right now" hint="Stay online. We check for new errands every few seconds." />
             )}
             <div className="space-y-3">
               {jobs.data?.results.map((job) => (
