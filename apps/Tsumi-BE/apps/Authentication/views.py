@@ -1,4 +1,7 @@
+import uuid
+
 from django.contrib.auth import authenticate
+from django.core.cache import cache
 from django.db import IntegrityError, transaction
 from rest_framework import generics, permissions, status
 from rest_framework.exceptions import AuthenticationFailed, ValidationError
@@ -6,8 +9,10 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from apps.notification.tasks import email_password_reset
 from apps.User.models import AgentProfile, User
 from apps.User.serializer import UserSerializer
 from apps.wallet.services import user_wallet
@@ -16,6 +21,8 @@ from .serializer import (
     LoginSerializer,
     LogoutSerializer,
     PasswordChangeSerializer,
+    PasswordResetConfirmSerializer,
+    PasswordResetRequestSerializer,
     RegisterSerializer,
 )
 
@@ -106,4 +113,34 @@ class PasswordChangeView(APIView):
         serializer.is_valid(raise_exception=True)
         request.user.set_password(serializer.validated_data["new_password"])
         request.user.save(update_fields=["password"])
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class PasswordResetRequestView(AuthThrottleMixin, APIView):
+    """Answers the same whether or not the account exists."""
+
+    def post(self, request):
+        serializer = PasswordResetRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = User.objects.filter(email=serializer.validated_data["email"].lower(), is_active=True).first()
+        # One email per account per minute, so nobody can flood someone else's inbox.
+        if user and cache.add(f"password-reset:{user.pk}", 1, 60):
+            email_password_reset.delay(str(user.pk), uuid.uuid4().hex)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class PasswordResetConfirmView(AuthThrottleMixin, APIView):
+    """Sets the new password and signs the account out everywhere."""
+
+    @transaction.atomic
+    def post(self, request):
+        serializer = PasswordResetConfirmSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.validated_data["user"]
+        user.set_password(serializer.validated_data["new_password"])
+        user.save(update_fields=["password"])
+        BlacklistedToken.objects.bulk_create(
+            [BlacklistedToken(token=t) for t in OutstandingToken.objects.filter(user=user, blacklistedtoken=None)],
+            ignore_conflicts=True,
+        )
         return Response(status=status.HTTP_204_NO_CONTENT)

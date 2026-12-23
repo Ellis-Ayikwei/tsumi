@@ -169,10 +169,28 @@ export function createApiClient({ baseUrl, storagePrefix }: { baseUrl: string; s
     return data.user;
   }
 
+  /** Signed-out request with an empty reply. */
+  async function anonymous(path: string, body: unknown): Promise<void> {
+    let res: Response;
+    try {
+      res = await fetch(`${API_BASE}${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    } catch {
+      throw NETWORK_ERROR();
+    }
+    if (!res.ok) throw await toApiError(res);
+  }
+
   return {
     api,
     apiForm,
     tokens,
+    requestPasswordReset: (email: string) => anonymous("/auth/password-reset/", { email }),
+    resetPassword: (uid: string, token: string, new_password: string) =>
+      anonymous("/auth/password-reset/confirm/", { uid, token, new_password }),
     login: (email: string, password: string) => authenticate("/auth/login/", { email, password }),
     register: (payload: RegisterPayload) => authenticate("/auth/register/", payload),
     async logout() {

@@ -1,0 +1,10 @@
+{% autoescape off %}Hi {{ name }},
+
+{{ subject }}
+{% if body %}
+{{ body }}
+{% endif %}
+{{ action }}: {{ url }}
+
+{{ note }}
+{% endautoescape %}

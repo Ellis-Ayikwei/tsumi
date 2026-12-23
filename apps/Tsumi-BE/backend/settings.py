@@ -217,6 +217,19 @@ APPEND_SLASH = False
 
 # Customer app origin. Paystack returns customers to {FRONTEND_URL}/wallet/topup.
 FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3003")
+# Runner app origin. Links in emails to runners open here.
+AGENT_FRONTEND_URL = os.getenv("AGENT_FRONTEND_URL", "http://localhost:3004")
+
+# ScrubiMail sends every email. Without a key, emails are logged and not sent.
+SCRUBIMAIL_API_KEY = os.getenv("SCRUBIMAIL_API_KEY", "")
+SCRUBIMAIL_DOMAIN_ID = os.getenv("SCRUBIMAIL_DOMAIN_ID", "")
+SCRUBIMAIL_BASE_URL = os.getenv("SCRUBIMAIL_BASE_URL", "https://api.scrubimail.com/scrubimail/api/v1")
+SCRUBIMAIL_TIMEOUT_SECONDS = int(os.getenv("SCRUBIMAIL_TIMEOUT_SECONDS", 10))
+# Must be on the verified domain that SCRUBIMAIL_DOMAIN_ID names.
+EMAIL_FROM_ADDRESS = os.getenv("EMAIL_FROM_ADDRESS", "")
+
+# Password reset links work once and expire after an hour.
+PASSWORD_RESET_TIMEOUT = 60 * 60
 
 # Paystack (GHS). Amounts sent to Paystack are already in pesewas.
 PAYSTACK_SECRET_KEY = os.getenv("PAYSTACK_SECRET_KEY", "")
