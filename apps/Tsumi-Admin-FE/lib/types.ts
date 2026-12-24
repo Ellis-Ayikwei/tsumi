@@ -194,8 +194,12 @@ export interface TrackRecord {
 export interface ChatLine {
   id: string;
   from_runner: boolean;
-  kind: "text" | "call";
+  kind: "text" | "photo" | "voice" | "call";
   body: string;
+  file_url: string | null; // Works for one to two hours.
+  width: number | null;
+  height: number | null;
+  duration_ms: number | null;
   call_status: "" | "ringing" | "active" | "ended" | "missed" | "declined" | "busy";
   created_at: string;
   answered_at: string | null;
@@ -391,7 +395,7 @@ export interface Rules {
 export interface PlatformSettings {
   rules: Rules;
   history: Rules[];
-  services: { payments: boolean; email: boolean; calls: boolean };
+  services: { payments: boolean; email: boolean; calls: boolean; files: boolean };
 }
 
 export type ServiceAreaKind = "region" | "city" | "zone";

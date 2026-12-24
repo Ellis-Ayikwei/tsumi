@@ -47,6 +47,12 @@ const SERVICES: { service: keyof PlatformSettings["services"]; name: string; on:
     on: "Calls also connect on mobile data.",
     off: "Calls may not connect on mobile data. Set CLOUDFLARE_TURN_KEY_ID and CLOUDFLARE_TURN_API_TOKEN on the API.",
   },
+  {
+    service: "files",
+    name: "Photos and voice notes",
+    on: "Customers and runners can send them in the chat.",
+    off: "The chat only takes texts and calls. Set R2_ENDPOINT_URL, R2_BUCKET, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY on the API and the worker.",
+  },
 ];
 
 function inWords(value: number, unit: string): string {

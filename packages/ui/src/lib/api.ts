@@ -34,7 +34,7 @@ async function toApiError(res: Response): Promise<ApiError> {
   return new ApiError(res.status, "api_error", `Request failed (${res.status}). Try again.`);
 }
 
-const NETWORK_ERROR = () =>
+export const networkError = () =>
   new ApiError(0, "network_error", "You seem to be offline. Check your connection and try again.");
 
 export function qs(params: Record<string, string | number | undefined | null>): string {
@@ -106,7 +106,7 @@ export function createApiClient({ baseUrl, storagePrefix }: { baseUrl: string; s
         return true;
       } catch (err) {
         if (changed()) return tokens.refresh() !== null;
-        throw err instanceof ApiError ? err : NETWORK_ERROR();
+        throw err instanceof ApiError ? err : networkError();
       }
     };
     // The lock makes tabs take turns, so two of them never send the same token.
@@ -126,7 +126,7 @@ export function createApiClient({ baseUrl, storagePrefix }: { baseUrl: string; s
     try {
       res = await fetch(`${API_BASE}${path}`, { ...init, headers });
     } catch {
-      throw NETWORK_ERROR();
+      throw networkError();
     }
     if (res.status === 401 && retry) {
       // A newer access token may already be stored by a refresh that finished first.
@@ -166,7 +166,7 @@ export function createApiClient({ baseUrl, storagePrefix }: { baseUrl: string; s
         body: JSON.stringify(body),
       });
     } catch {
-      throw NETWORK_ERROR();
+      throw networkError();
     }
     if (!res.ok) throw await toApiError(res);
     const data = (await res.json()) as { access: string; refresh: string; user: SessionUser };
@@ -184,7 +184,7 @@ export function createApiClient({ baseUrl, storagePrefix }: { baseUrl: string; s
         body: JSON.stringify(body),
       });
     } catch {
-      throw NETWORK_ERROR();
+      throw networkError();
     }
     if (!res.ok) throw await toApiError(res);
   }

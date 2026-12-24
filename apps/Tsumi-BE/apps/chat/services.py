@@ -21,7 +21,8 @@ from rest_framework.exceptions import NotFound
 
 from apps.errand.models import Errand
 from apps.errand.services import ACTIVE_AGENT_STATUSES
-from backend.api_exceptions import Conflict
+from backend.api_exceptions import Conflict, FilesNotConfigured
+from backend.files import file_key, files_enabled, upload_link
 
 from .models import RING_TIME, Message
 from .realtime import push
@@ -54,15 +55,24 @@ def _push_message(message):
     push([message.sender_id, message.recipient_id], {"type": "message", "message": MessageSerializer(message).data})
 
 
-def send_text(errand_id, sender, message_id, body):
-    """Returns (message, created). A repeated message_id returns the saved message."""
+@transaction.atomic
+def start_upload(errand_id, sender, upload):
+    """Where the sender's phone puts the file of a message, before it sends the message."""
+    get_thread(errand_id, sender, for_writing=True)
+    if not files_enabled():
+        raise FilesNotConfigured()
+    return upload_link(file_key(sender.id, upload["id"]), upload["content_type"], upload["size"])
+
+
+def send_message(errand_id, sender, new):
+    """Returns (message, created). A repeated id returns the saved message."""
     try:
         with transaction.atomic():
             errand, other = get_thread(errand_id, sender, for_writing=True)
-            message = Message.objects.create(id=message_id, errand=errand, sender=sender, recipient=other, body=body)
+            message = Message.objects.create(errand=errand, sender=sender, recipient=other, **new)
             _push_message(message)
     except IntegrityError:
-        message = Message.objects.filter(pk=message_id, errand_id=errand_id, sender=sender).first()
+        message = Message.objects.filter(pk=new["id"], errand_id=errand_id, sender=sender).first()
         if message is None:
             raise Conflict("Could not save this message. Send it again.")
         return message, False

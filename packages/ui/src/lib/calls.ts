@@ -1,4 +1,5 @@
 import { ApiError, type ApiClient } from "./api";
+import { micProblem } from "./mic";
 import { createPeer, type Peer, type Signal } from "./peer";
 import { ring } from "./ring";
 import type { CallJoin, ChatMessage } from "./types";
@@ -140,11 +141,7 @@ export function createCalls({
       if (!isOver(call)) {
         const { errandId, phone } = call.view;
         hangUp(call);
-        const refused = error instanceof DOMException && error.name === "NotAllowedError";
-        const text = refused
-          ? "Allow the microphone for Tsumi in your browser's site settings to talk here."
-          : "No working microphone was found on this device.";
-        notify({ text, errandId, phone });
+        notify({ text: micProblem(error), errandId, phone });
       }
     }
     return false;

@@ -3,6 +3,7 @@ from datetime import timedelta
 from decimal import Decimal
 from unittest import mock
 
+from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APITestCase
@@ -441,6 +442,19 @@ class DisputeCaseTests(APITestCase):
         seen = self.get(on_errands).data
         self.assertEqual((seen["chat"], seen["dispute"], seen["track_record"]), (None, None, None))
 
+    @override_settings(R2_ENDPOINT_URL="https://r2.test", R2_BUCKET="b", R2_ACCESS_KEY_ID="id", R2_SECRET_ACCESS_KEY="s")
+    def test_photos_and_voice_notes_are_part_of_the_evidence(self):
+        people = {"errand": self.errand, "sender": self.runner, "recipient": self.customer}
+        Message.objects.create(**people, kind="photo", width=900, height=1600)
+        Message.objects.create(**people, kind="voice", duration_ms=7400, levels="0389741")
+        self.open_dispute()
+        text, _, photo, voice = self.get(make_staff("both@example.test", errands="see", disputes="see")).data["chat"]
+        self.assertIsNone(text["file_url"])
+        self.assertEqual((photo["kind"], photo["width"], photo["height"]), ("photo", 900, 1600))
+        self.assertEqual((voice["kind"], voice["duration_ms"]), ("voice", 7400))
+        for line in (photo, voice):
+            self.assertTrue(line["file_url"].startswith(f"https://r2.test/b/chat/{self.runner.pk}/{line['id']}?"))
+
     def test_opened_for_the_person_who_called(self):
         response = self.open_dispute("runner")
         self.assertEqual((response.status_code, response.data["status"]), (200, "disputed"))
@@ -765,7 +779,7 @@ class SettingsTests(APITestCase):
         data = self.client.get(f"{API}/admin/settings/").data
         self.assertEqual([(r["version"], r["commission_bps"]) for r in data["history"]], [(2, 1200), (1, 1000)])
         self.assertEqual(data["rules"]["changed_by_email"], self.owner.email)
-        self.assertEqual(set(data["services"]), {"payments", "email", "calls"})
+        self.assertEqual(set(data["services"]), {"payments", "email", "calls", "files"})
         self.assertTrue(all(type(value) is bool for value in data["services"].values()))
 
     def test_the_second_of_two_owners_is_asked_to_refresh(self):

@@ -19,6 +19,11 @@ class MessageSerializer(serializers.ModelSerializer):
             "sender",
             "kind",
             "body",
+            "file_url",
+            "width",
+            "height",
+            "duration_ms",
+            "levels",
             "call_status",
             "created_at",
             "read_at",
@@ -31,9 +36,33 @@ class MessageSerializer(serializers.ModelSerializer):
         return Message.CallStatus.MISSED if obj.rang_out else obj.call_status
 
 
-class TextSerializer(serializers.Serializer):
+class NewMessageSerializer(serializers.Serializer):
+    """A text, or a photo or voice note whose file the app has already put in storage."""
+
+    FIELDS = {"text": ["body"], "photo": ["width", "height"], "voice": ["duration_ms", "levels"]}
+
     id = serializers.UUIDField()
-    body = serializers.CharField(max_length=2000)
+    kind = serializers.ChoiceField(choices=list(FIELDS), default="text")
+    body = serializers.CharField(max_length=2000, required=False)
+    width = serializers.IntegerField(min_value=1, max_value=4096, required=False)
+    height = serializers.IntegerField(min_value=1, max_value=4096, required=False)
+    duration_ms = serializers.IntegerField(min_value=1, max_value=120_000, required=False)
+    levels = serializers.RegexField(r"^[0-9]{1,64}$", required=False)
+
+    def validate(self, data):
+        fields = self.FIELDS[data["kind"]]
+        missing = {field: "This field is required." for field in fields if field not in data}
+        if missing:
+            raise serializers.ValidationError(missing)
+        return {field: data[field] for field in ("id", "kind", *fields)}
+
+
+class UploadSerializer(serializers.Serializer):
+    """The file of a photo or voice note, before it is sent. `id` is the message it is for."""
+
+    id = serializers.UUIDField()
+    content_type = serializers.ChoiceField(choices=["image/jpeg", "audio/mp4", "audio/webm"])
+    size = serializers.IntegerField(min_value=1, max_value=5 * 1024 * 1024)
 
 
 class EndCallSerializer(serializers.Serializer):

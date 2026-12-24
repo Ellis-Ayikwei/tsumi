@@ -209,7 +209,10 @@ class AdminMessageSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Message
-        fields = ["id", "from_runner", "kind", "body", "call_status", "created_at", "answered_at", "ended_at"]
+        fields = [
+            "id", "from_runner", "kind", "body", "file_url", "width", "height", "duration_ms", "call_status",
+            "created_at", "answered_at", "ended_at",
+        ]
 
     def get_from_runner(self, message):
         return message.sender_id == message.errand.agent_id

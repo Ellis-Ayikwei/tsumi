@@ -6,50 +6,43 @@ import {
   useMutationState,
   useQuery,
   useQueryClient,
+  type UseMutationOptions,
 } from "@tanstack/react-query";
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { ApiError, qs } from "../lib/api";
+import { uploadFile } from "../lib/chat-files";
 import { formatDuration } from "../lib/format";
 import { saveMessage } from "../lib/messages";
 import type { ChatMessage, ChatPage, Errand, ErrandStatus } from "../lib/types";
 import { cn } from "../lib/utils";
 import { Button } from "./button";
-import { AlertCircle, Phone, PhoneOff, Send } from "./icons";
+import { ChatComposer, type NewMessage } from "./chat-composer";
+import { ChatPhoto, pauseVoiceNotes, VoiceNote, type MediaFile } from "./chat-media";
+import { AlertCircle, Phone, PhoneOff } from "./icons";
 import { AppHeader } from "./mobile-shell";
-import { errandPath, useRealtime, type Audience } from "./realtime";
+import { errandPath, useRealtime } from "./realtime";
 import { useSession } from "./session-gate";
 import { EmptyState, ErrorState, LoadingList } from "./states";
-import { Textarea } from "./textarea";
 
 // Same as ACTIVE_AGENT_STATUSES in apps/Tsumi-BE/apps/errand/services.py. The chat is read-only after them.
 const OPEN: ErrandStatus[] = ["accepted", "in_progress", "delivered"];
 
-// One tap sends them: a runner is often on a motorbike.
-const QUICK_REPLIES: Record<Audience, string[]> = {
-  agent: ["I'm on my way", "I'm at the pickup", "I'm outside", "I'm stuck in traffic", "Please pick up my call"],
-  customer: ["Where are you now?", "I'm coming out", "Leave it at the gate", "Please call me", "Thank you"],
-};
-
 const time = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Accra" });
 const day = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Africa/Accra" });
 
-interface Unsent {
-  id: string;
-  body: string;
-  created_at: string;
-}
+type Unsent = NewMessage & { created_at: string };
 
-type Line = Pick<ChatMessage, "id" | "kind" | "body" | "created_at"> & {
-  mine: boolean;
-  /** The saved message. Missing while a text is still on this device. */
-  saved?: ChatMessage;
-  failed?: boolean;
-};
-
-// Half-written texts, kept while the person looks something up on another page.
-const drafts = new Map<string, string>();
+type Line = Pick<ChatMessage, "id" | "kind" | "created_at"> &
+  MediaFile & {
+    mine: boolean;
+    body?: string;
+    /** The saved message. Missing while it is still on this device. */
+    saved?: ChatMessage;
+    /** What to send again. */
+    failed?: Unsent;
+  };
 
 /** iPhones lay the keyboard over the page. This is the height left above it, or null when nothing is covered. */
 function useHeightAboveKeyboard() {
@@ -96,9 +89,6 @@ export function ChatView({ errandId }: { errandId: string }) {
   const me = useSession().id;
   const queryClient = useQueryClient();
   const list = useRef<HTMLDivElement>(null);
-  const box = useRef<HTMLTextAreaElement>(null);
-  const lastQuickReply = useRef(-Infinity);
-  const [text, setText] = useState(() => drafts.get(errandId) ?? "");
   const aboveKeyboard = useHeightAboveKeyboard();
 
   const errand = useQuery({
@@ -114,32 +104,38 @@ export function ChatView({ errandId }: { errandId: string }) {
     refetchInterval: online ? false : 5_000,
   });
 
-  const send = useMutation({
+  const sendingIn = (line: "texts" | "files"): UseMutationOptions<ChatMessage, Error, Unsent> => ({
     mutationKey: ["send", errandId],
-    scope: { id: `send-${errandId}` }, // One at a time, so they arrive in the order they were written.
-    mutationFn: ({ id, body }: Unsent) =>
-      client.api<ChatMessage>(`/chat/${errandId}/messages/`, { method: "POST", body: { id, body } }),
+    scope: { id: `${line}-${errandId}` }, // One at a time, so they arrive in the order they were written.
+    mutationFn: async ({ file, created_at: _, ...message }) => {
+      if (file) await uploadFile(client, errandId, message.id, file);
+      return client.api<ChatMessage>(`/chat/${errandId}/messages/`, { method: "POST", body: message });
+    },
     retry: (count, error) => count < 3 && !(error instanceof ApiError && error.status >= 400 && error.status < 500),
-    gcTime: Infinity, // Texts that failed stay until they are sent, even while the chat is closed.
+    gcTime: Infinity, // Messages that failed stay until they are sent, even while the chat is closed.
     onSuccess: (saved) => saveMessage(queryClient, saved),
     onError: (error) => {
       if (error instanceof ApiError && error.status) toast.error(error.message);
     },
   });
+  // Files have a line of their own, so a text never waits for a photo on a slow connection.
+  const { mutate: sendText } = useMutation(sendingIn("texts"));
+  const { mutate: sendFile } = useMutation(sendingIn("files"));
+  const send = (message: Unsent) => (message.file ? sendFile : sendText)(message);
   const sending = useMutationState({
     filters: { mutationKey: ["send", errandId] },
-    select: ({ state }) => ({ ...(state.variables as Unsent), failed: state.status === "error" }),
+    select: ({ state }) => ({ message: state.variables as Unsent, failed: state.status === "error" }),
   });
 
   const newestFirst = chat.data?.pages.flatMap((page) => page.results) ?? [];
   const savedIds = new Set(newestFirst.map((message) => message.id));
   // Trying again reuses the id, so the latest attempt is the one that counts.
-  const unsent = [...new Map(sending.map((attempt) => [attempt.id, attempt])).values()].filter(
-    (attempt) => !savedIds.has(attempt.id)
+  const unsent = [...new Map(sending.map((attempt) => [attempt.message.id, attempt])).values()].filter(
+    ({ message }) => !savedIds.has(message.id)
   );
   const lines: Line[] = [
     ...newestFirst.map((saved) => ({ ...saved, mine: saved.sender.id === me, saved })).reverse(),
-    ...unsent.map((attempt) => ({ ...attempt, kind: "text" as const, mine: true })),
+    ...unsent.map(({ message, failed }) => ({ ...message, mine: true, failed: failed ? message : undefined })),
   ];
 
   const newestUnread = newestFirst.find((message) => message.sender.id !== me && !message.read_at)?.id;
@@ -154,12 +150,9 @@ export function ChatView({ errandId }: { errandId: string }) {
     return () => document.removeEventListener("visibilitychange", markRead);
   }, [client, errandId, newestUnread]);
 
-  useLayoutEffect(() => {
-    const field = box.current;
-    if (!field) return;
-    field.style.height = "auto";
-    field.style.height = `${field.scrollHeight + field.offsetHeight - field.clientHeight}px`;
-  }, [text]);
+  useEffect(() => {
+    if (call) pauseVoiceNotes();
+  }, [call]);
 
   if (errand.isLoading || chat.isLoading) return <div className="p-4"><LoadingList /></div>;
   const other = audience === "customer" ? errand.data?.agent : errand.data?.customer;
@@ -194,19 +187,6 @@ export function ChatView({ errandId }: { errandId: string }) {
   const { title, status, contact_phone: phone } = errand.data;
   const open = OPEN.includes(status);
 
-  const change = (value: string) => {
-    setText(value);
-    drafts.set(errandId, value);
-  };
-  const write = (body: string) => {
-    send.mutate({ id: crypto.randomUUID(), body, created_at: new Date().toISOString() });
-    if (list.current) list.current.scrollTop = 0; // The bottom, as the list is laid out upwards.
-  };
-  const submit = () => {
-    if (!text.trim()) return;
-    write(text.trim());
-    change("");
-  };
   const callThem = () => {
     if (online) startCall({ errandId, title, name, phone });
     else toast("Tsumi can't connect a call right now.", {
@@ -268,13 +248,21 @@ export function ChatView({ errandId }: { errandId: string }) {
                 const after = lines[i + 1];
                 const at = new Date(line.created_at);
                 const newDay = !before || day.format(new Date(before.created_at)) !== day.format(at);
-                // Texts sent one after another read as one block with one time under it.
+                // Messages sent one after another read as one block with one time under it.
                 const endsBlock =
-                  after?.kind !== "text" ||
+                  !after ||
+                  after.kind === "call" ||
                   after.mine !== line.mine ||
                   Date.parse(after.created_at) - Date.parse(line.created_at) > 5 * 60_000;
                 const unanswered = ["missed", "busy", "declined"].includes(line.saved?.call_status ?? "");
                 const missed = unanswered && !line.mine && line.saved?.call_status !== "declined";
+                const shape = cn(
+                  "rounded-[1.25rem]",
+                  endsBlock && (line.mine ? "rounded-br-md" : "rounded-bl-md"),
+                  !line.saved && "opacity-70"
+                );
+                const bubble = cn(shape, line.mine ? "bg-primary text-primary-foreground" : "bg-muted");
+                const file = { message: line, refresh: () => void chat.refetch({ cancelRefetch: false }) };
                 return (
                   <Fragment key={line.id}>
                     {newDay && (
@@ -317,20 +305,24 @@ export function ChatView({ errandId }: { errandId: string }) {
                           endsBlock ? "mb-3" : "mb-0.5"
                         )}
                       >
-                        <p
-                          className={cn(
-                            "whitespace-pre-wrap rounded-[1.25rem] px-4 py-2 [overflow-wrap:anywhere]",
-                            line.mine ? "bg-primary text-primary-foreground" : "bg-muted",
-                            endsBlock && (line.mine ? "rounded-br-md" : "rounded-bl-md"),
-                            !line.saved && "opacity-70"
-                          )}
-                        >
-                          {line.body}
-                        </p>
+                        {line.kind === "photo" ? (
+                          <ChatPhoto {...file} from={line.mine ? "you" : name} className={shape} />
+                        ) : line.kind === "voice" ? (
+                          <VoiceNote
+                            {...file}
+                            mine={line.mine}
+                            disabled={!!call}
+                            className={cn(bubble, "w-[17rem] max-w-full py-2 pl-2 pr-4")}
+                          />
+                        ) : (
+                          <p className={cn(bubble, "whitespace-pre-wrap px-4 py-2 [overflow-wrap:anywhere]")}>
+                            {line.body}
+                          </p>
+                        )}
                         {line.failed ? (
                           <button
                             type="button"
-                            onClick={() => send.mutate({ id: line.id, body: line.body, created_at: line.created_at })}
+                            onClick={() => line.failed && send(line.failed)}
                             className="flex min-h-8 items-center gap-1 text-xs font-semibold text-destructive"
                           >
                             <AlertCircle className="h-3.5 w-3.5" aria-hidden /> Not sent. Tap to try again.
@@ -354,60 +346,18 @@ export function ChatView({ errandId }: { errandId: string }) {
       </div>
 
       {open ? (
-        <div className={cn("border-t", !aboveKeyboard && "pb-safe")}>
-          {!text && (
-            <div className="no-scrollbar flex gap-2 overflow-x-auto px-4 pt-3">
-              {QUICK_REPLIES[audience].map((reply) => (
-                <Button
-                  key={reply}
-                  variant="outline"
-                  className="h-10 shrink-0 rounded-full"
-                  onClick={({ timeStamp }) => {
-                    if (timeStamp - lastQuickReply.current < 1000) return; // A double tap.
-                    lastQuickReply.current = timeStamp;
-                    write(reply);
-                  }}
-                >
-                  {reply}
-                </Button>
-              ))}
-            </div>
-          )}
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              submit();
-            }}
-            className="flex items-end gap-2 px-4 py-3"
-          >
-            <Textarea
-              ref={box}
-              rows={1}
-              value={text}
-              maxLength={2000}
-              placeholder="Message"
-              aria-label={`Message ${name}`}
-              enterKeyHint="send"
-              onChange={(event) => change(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
-                event.preventDefault();
-                submit();
-              }}
-              className="no-scrollbar max-h-32 min-h-11 resize-none rounded-[1.375rem] py-2"
-            />
-            <Button
-              type="submit"
-              size="iconLg"
-              className="shrink-0 [&_svg]:size-5"
-              aria-label="Send"
-              disabled={!text.trim()}
-              onMouseDown={(event) => event.preventDefault()} // Keeps the keyboard open.
-            >
-              <Send />
-            </Button>
-          </form>
-        </div>
+        <ChatComposer
+          errandId={errandId}
+          name={name}
+          audience={audience}
+          canAttach={chat.data.pages[0].can_attach}
+          inCall={!!call}
+          className={cn("border-t", !aboveKeyboard && "pb-safe")}
+          onSend={(message) => {
+            send({ ...message, created_at: new Date().toISOString() });
+            if (list.current) list.current.scrollTop = 0; // The bottom, as the list is laid out upwards.
+          }}
+        />
       ) : (
         <p className="border-t px-4 pb-6 pt-4 text-center text-sm text-muted-foreground">
           This chat is closed because the errand is no longer active.

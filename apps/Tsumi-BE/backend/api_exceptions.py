@@ -46,3 +46,15 @@ class PaymentsNotConfigured(APIException):
     status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     default_detail = "Online payments are not configured on this server."
     error_code = "payments_not_configured"
+
+
+class FilesNotConfigured(APIException):
+    status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    default_detail = "Photos and voice notes aren't set up on this server yet."
+    error_code = "files_not_configured"
+
+
+class FilesUnavailable(APIException):
+    status_code = status.HTTP_502_BAD_GATEWAY
+    default_detail = "Photos can't be saved or opened right now. Try again in a minute."
+    error_code = "files_unavailable"

@@ -1,12 +1,15 @@
 from redis.exceptions import RedisError
 from rest_framework import generics, status
+from rest_framework.exceptions import Throttled
 from rest_framework.pagination import CursorPagination
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from backend.files import files_enabled
+
 from . import services
-from .serializers import EndCallSerializer, MessageSerializer, SignalSerializer, TextSerializer
+from .serializers import EndCallSerializer, MessageSerializer, NewMessageSerializer, SignalSerializer, UploadSerializer
 from .turn import ice_servers
 
 
@@ -26,11 +29,17 @@ class MessagePagination(CursorPagination):
     ordering = "-created_at"
     page_size = 50
 
+    def get_paginated_response(self, data):
+        response = super().get_paginated_response(data)
+        response.data["can_attach"] = files_enabled()
+        return response
+
 
 class MessagesView(generics.ListAPIView):
     """
-    GET  /chat/<errand_id>/messages/   newest first, {next, previous, results}
-    POST /chat/<errand_id>/messages/   {id, body}: 201, or 200 if this id is already saved
+    GET  /chat/<errand_id>/messages/   newest first, {next, previous, results, can_attach}
+    POST /chat/<errand_id>/messages/   201, or 200 if this id is already saved
+         {id, body}, {id, kind: "photo", width, height} or {id, kind: "voice", duration_ms, levels}
     """
 
     serializer_class = MessageSerializer
@@ -45,14 +54,32 @@ class MessagesView(generics.ListAPIView):
         return errand.messages.with_current_runner().select_related("sender", "errand")
 
     def post(self, request, errand_id):
-        serializer = TextSerializer(data=request.data)
+        serializer = NewMessageSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        message, created = services.send_text(
-            errand_id, request.user, serializer.validated_data["id"], serializer.validated_data["body"]
-        )
+        message, created = services.send_message(errand_id, request.user, serializer.validated_data)
         return Response(
             MessageSerializer(message).data, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK
         )
+
+
+class UploadView(APIView):
+    """
+    POST /chat/<errand_id>/upload/   {id, content_type, size}: 200 with {url, headers}
+
+    The app sends the file there with PUT and exactly these headers, then posts the message.
+    412 from the storage means this file already arrived.
+    """
+
+    throttle_classes = [FloodThrottle]
+    throttle_scope = "chat_upload"
+
+    def throttled(self, request, wait):
+        raise Throttled(detail="You sent a lot of photos and voice notes today. Send texts, or try again tomorrow.")
+
+    def post(self, request, errand_id):
+        serializer = UploadSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return Response(services.start_upload(errand_id, request.user, serializer.validated_data))
 
 
 class ReadView(APIView):

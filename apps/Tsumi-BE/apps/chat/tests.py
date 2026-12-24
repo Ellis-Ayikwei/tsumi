@@ -1,7 +1,8 @@
 import json
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone as dt_timezone
 from unittest.mock import Mock, patch
+from urllib.parse import parse_qs, urlsplit
 
 import requests
 from asgiref.sync import sync_to_async
@@ -19,6 +20,7 @@ from rest_framework_simplejwt.tokens import AccessToken
 from apps.errand.models import Errand
 from apps.errand.tests import make_user
 from apps.User.models import User
+from backend import files
 from backend.asgi import application
 
 from . import turn
@@ -89,7 +91,9 @@ class MessageTests(ChatTestCase):
             make_user("admin@example.test", is_staff=True, is_superuser=True),
         ]
         paths = [f"{self.errand.id}/read", f"{self.errand.id}/call", f"calls/{call.id}/accept", f"calls/{call.id}/end"]
+        upload = {"id": str(uuid.uuid4()), "content_type": "image/jpeg", "size": 1000}
         for person in others:
+            self.assertEqual(self.post(person, f"{self.errand.id}/upload", upload).status_code, 404)
             self.assertEqual(self.get(person).status_code, 404)
             self.assertEqual(self.text(person).status_code, 404)
             for path in paths:
@@ -203,6 +207,183 @@ class MessageTests(ChatTestCase):
         send.assert_called_once()
         cache_get.assert_called_once()
         self.assertEqual(self.get(self.runner).data["results"][0]["body"], "Still here")
+
+
+@override_settings(
+    R2_ENDPOINT_URL="https://account.r2.cloudflarestorage.com",
+    R2_BUCKET="tsumi-test",
+    R2_ACCESS_KEY_ID="test-id",
+    R2_SECRET_ACCESS_KEY="test-secret",
+)
+class FileTests(ChatTestCase):
+    PHOTO = {"kind": "photo", "width": 1200, "height": 1600}
+    VOICE = {"kind": "voice", "duration_ms": 7400, "levels": "0389741"}
+
+    def upload(self, user, **changes):
+        file = {"id": str(uuid.uuid4()), "content_type": "image/jpeg", "size": 250_000, **changes}
+        return self.post(user, f"{self.errand.id}/upload", file)
+
+    def send(self, user, message, id=None):
+        return self.post(user, f"{self.errand.id}/messages", {"id": str(id or uuid.uuid4()), **message})
+
+    def test_links_are_signed_the_way_amazons_library_signs_them(self):
+        key = files.file_key("11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222")
+        with patch.object(files, "datetime", Mock(now=lambda tz: datetime(2026, 12, 24, 9, 0, tzinfo=dt_timezone.utc))):
+            links = [files.open_link(key), files.upload_link(key, "image/jpeg", 1234)["url"]]
+        self.assertEqual(
+            [parse_qs(urlsplit(link).query)["X-Amz-Signature"][0] for link in links],
+            # boto3 1.45.8, generate_presigned_url for the same get_object and put_object.
+            [
+                "2c1f25b4c6a9933883e15bfb67b2aebcd90c5e0544fca6792fb3c88175b7ea2f",
+                "90c61f7c095993c55681700c3b21c88beae9a5a50d92b77ea60204c91a6f870c",
+            ],
+        )
+
+    def test_an_upload_link_is_for_one_file_of_one_message(self):
+        message_id = str(uuid.uuid4())
+        response = self.upload(self.runner, id=message_id)
+        self.assertEqual(response.status_code, 200)
+        link = urlsplit(response.data["url"])
+        self.assertEqual(link.netloc, "account.r2.cloudflarestorage.com")
+        self.assertEqual(link.path, f"/tsumi-test/chat/{self.runner.id}/{message_id}")
+        signed = parse_qs(link.query)
+        self.assertEqual(signed["X-Amz-Expires"], ["600"])
+        # Type, size and "only if nothing is there" are part of the signature, so R2 holds the phone to them.
+        self.assertEqual(
+            signed["X-Amz-SignedHeaders"], ["cache-control;content-length;content-type;host;if-none-match"]
+        )
+        headers = response.data["headers"]
+        self.assertEqual((headers["content-type"], headers["if-none-match"]), ("image/jpeg", "*"))
+        self.assertNotIn("test-secret", str(response.data))
+        self.assertFalse(Message.objects.exists())
+
+    def test_both_people_see_photos_and_voice_notes(self):
+        photo = self.send(self.runner, self.PHOTO)
+        voice = self.send(self.customer, self.VOICE)
+        self.assertEqual((photo.status_code, voice.status_code), (201, 201))
+        self.assertEqual((self.unread(self.customer), self.unread(self.runner)), (1, 1))
+        for person in (self.customer, self.runner):
+            page = self.get(person).data
+            self.assertTrue(page["can_attach"])
+            heard, seen = page["results"]
+            self.assertEqual((seen["kind"], seen["width"], seen["height"], seen["body"]), ("photo", 1200, 1600, ""))
+            self.assertEqual((heard["kind"], heard["duration_ms"], heard["levels"]), ("voice", 7400, "0389741"))
+            for sender, message in ((self.customer, heard), (self.runner, seen)):
+                link = urlsplit(message["file_url"])
+                self.assertEqual(link.path, f"/tsumi-test/chat/{sender.id}/{message['id']}")
+                self.assertEqual(parse_qs(link.query)["X-Amz-Expires"], ["7200"])
+
+    def test_texts_and_calls_have_no_file(self):
+        self.text(self.customer)
+        self.post(self.customer, f"{self.errand.id}/call")
+        fields = ("file_url", "width", "height", "duration_ms", "levels")
+        for message in self.get(self.customer).data["results"]:
+            self.assertEqual({message[field] for field in fields}, {None})
+
+    def test_sending_a_photo_twice_saves_it_once(self):
+        first, again = [self.send(self.runner, self.PHOTO, id=self.errand.id) for _ in range(2)]
+        self.assertEqual((first.status_code, again.status_code), (201, 200))
+        self.assertEqual(first.data["id"], again.data["id"])
+        self.assertEqual(Message.objects.count(), 1)
+
+    def test_a_link_stays_the_same_for_the_hour(self):
+        """So a phone that has the photo already does not download it again."""
+        def link(hour, minute):
+            now = datetime(2026, 12, 24, hour, minute, tzinfo=dt_timezone.utc)
+            with patch.object(files, "datetime", Mock(now=lambda tz: now)):
+                return files.open_link("chat/a/b")
+
+        self.assertEqual(link(9, 0), link(9, 59))
+        self.assertNotEqual(link(9, 59), link(10, 0))
+
+    def test_a_closed_chat_takes_no_files(self):
+        for status in (Status.COMPLETED, Status.DISPUTED, Status.CANCELLED, Status.REFUNDED):
+            Errand.objects.update(status=status)
+            self.assertEqual(self.upload(self.runner).status_code, 409, status)
+            self.assertEqual(self.send(self.runner, self.PHOTO).status_code, 409, status)
+
+    def test_a_replaced_runner_gets_no_links(self):
+        self.send(self.customer, self.PHOTO)
+        self.client.force_authenticate(self.runner)
+        self.assertEqual(self.client.post(f"{API}/errands/{self.errand.id}/release/").status_code, 204)
+        self.assertEqual(self.upload(self.runner).status_code, 404)
+        self.assertEqual(self.get(self.runner).status_code, 404)
+
+    def test_other_kinds_of_file_and_big_ones_are_refused(self):
+        cases = [
+            ("content_type", "image/svg+xml"),
+            ("content_type", "text/html"),
+            ("size", 0),
+            ("size", 5 * 1024 * 1024 + 1),
+            ("id", "not-an-id"),
+        ]
+        for field, value in cases:
+            response = self.upload(self.customer, **{field: value})
+            self.assertEqual(response.status_code, 400, value)
+            self.assertEqual(response.data["error"]["details"][0]["field"], field)
+        for content_type in ("audio/mp4", "audio/webm"):
+            response = self.upload(self.customer, content_type=content_type, size=5 * 1024 * 1024)
+            self.assertEqual(response.status_code, 200)
+
+    def test_each_kind_needs_its_own_details(self):
+        cases = [
+            ({"kind": "photo", "width": 1200}, "height"),
+            ({**self.PHOTO, "width": 0}, "width"),
+            ({**self.PHOTO, "height": 4097}, "height"),
+            ({"kind": "voice", "duration_ms": 7400}, "levels"),
+            ({**self.VOICE, "levels": "12x"}, "levels"),
+            ({**self.VOICE, "levels": "1" * 65}, "levels"),
+            ({**self.VOICE, "duration_ms": 0}, "duration_ms"),
+            ({**self.VOICE, "duration_ms": 120_001}, "duration_ms"),
+            ({"kind": "text"}, "body"),
+            ({"kind": "call"}, "kind"),
+        ]
+        for message, field in cases:
+            response = self.send(self.customer, message)
+            self.assertEqual(response.status_code, 400, message)
+            self.assertEqual(response.data["error"]["details"][0]["field"], field)
+        self.assertEqual(self.post(self.customer, f"{self.errand.id}/messages", ["photo"]).status_code, 400)
+        self.assertFalse(Message.objects.exists())
+
+    def test_details_of_another_kind_are_left_out(self):
+        self.assertEqual(self.send(self.customer, {**self.PHOTO, **self.VOICE, "body": "x"}).status_code, 201)
+        message = Message.objects.get()
+        self.assertEqual((message.kind, message.width, message.body), ("voice", None, ""))
+
+    def test_the_database_keeps_the_kinds_apart(self):
+        people = {"errand": self.errand, "sender": self.customer, "recipient": self.runner}
+        photo, voice = {"width": 1, "height": 1}, {"duration_ms": 1, "levels": "1"}
+        for fields in (
+            {"kind": "text", "body": "x", **photo},
+            {"kind": "text", "body": "x", **voice},
+            {"kind": "photo"},
+            {"kind": "photo", "width": 1},
+            {"kind": "photo", "body": "x", **photo},
+            {"kind": "photo", **photo, **voice},
+            {"kind": "voice", "duration_ms": 1},
+            {"kind": "voice", "call_status": "ended", **voice},
+            {"kind": "call", "call_status": "ended", **photo},
+        ):
+            with self.subTest(fields), self.assertRaises(IntegrityError), transaction.atomic():
+                Message.objects.create(**people, **fields)
+
+    @override_settings(R2_SECRET_ACCESS_KEY="")
+    def test_without_storage_the_chat_is_texts_and_calls(self):
+        response = self.upload(self.customer)
+        self.assertEqual((response.status_code, response.data["error"]["code"]), (503, "files_not_configured"))
+        self.assertEqual(self.text(self.customer).status_code, 201)
+        Message.objects.create(errand=self.errand, sender=self.customer, recipient=self.runner, **self.PHOTO)
+        page = self.get(self.runner).data
+        self.assertFalse(page["can_attach"])
+        self.assertEqual({message["file_url"] for message in page["results"]}, {None})
+
+    def test_too_many_files_a_day_are_stopped_but_texts_are_not(self):
+        with patch.object(ScopedRateThrottle, "THROTTLE_RATES", {"chat": "60/min", "chat_upload": "2/day"}):
+            answers = [self.upload(self.customer) for _ in range(3)]
+            self.assertEqual([answer.status_code for answer in answers], [200, 200, 429])
+            self.assertIn("try again tomorrow", answers[2].data["error"]["message"])
+            self.assertEqual(self.text(self.customer).status_code, 201)
+            self.assertEqual(self.upload(self.runner).status_code, 200)
 
 
 class CallTests(ChatTestCase):

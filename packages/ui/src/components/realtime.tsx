@@ -29,6 +29,8 @@ const RealtimeContext = createContext<Realtime | null>(null);
 export const errandPath = (audience: Audience, errandId: string) =>
   `/${audience === "customer" ? "errands" : "jobs"}/${errandId}`;
 
+const NEWS = { photo: "Sent a photo", voice: "Sent a voice note" };
+
 const isLookingAt = (path: string) => document.visibilityState === "visible" && window.location.pathname === path;
 
 /** Live messages and calls. Only valid inside <RealtimeProvider>. */
@@ -90,10 +92,14 @@ export function RealtimeProvider({
       // An open chat marks it read, and that event refreshes the unread counts.
       if (isLookingAt(chat)) return;
       refreshErrands();
-      if (message.kind === "text") {
+      if (message.kind !== "call") {
         toast(message.sender.display_name, {
           id: message.errand, // One per chat: a newer message takes the place of the last.
-          description: <span className="line-clamp-2 [overflow-wrap:anywhere]">{message.body}</span>,
+          description: (
+            <span className="line-clamp-2 [overflow-wrap:anywhere]">
+              {message.kind === "text" ? message.body : NEWS[message.kind]}
+            </span>
+          ),
           duration: 6_000,
           action: { label: "Open", onClick: () => router.push(chat) },
         });

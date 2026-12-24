@@ -203,6 +203,8 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "auth": os.getenv("AUTH_THROTTLE_RATE", "10/min"),
         "chat": "60/min",
+        # Files nobody sends stay in storage unseen, so this limits what one person can fill it with.
+        "chat_upload": "200/day",
         "call": "10/min",
         # Setup notes: a call needs about ten from each side.
         "call_signal": "240/min",
@@ -266,6 +268,23 @@ CLOUDFLARE_TURN_KEY_ID = os.getenv("CLOUDFLARE_TURN_KEY_ID", "")
 CLOUDFLARE_TURN_API_TOKEN = os.getenv("CLOUDFLARE_TURN_API_TOKEN", "")
 CLOUDFLARE_TURN_BASE_URL = os.getenv("CLOUDFLARE_TURN_BASE_URL", "https://rtc.live.cloudflare.com/v1/turn")
 CLOUDFLARE_TURN_TIMEOUT_SECONDS = int(os.getenv("CLOUDFLARE_TURN_TIMEOUT_SECONDS", 3))
+
+# A private Cloudflare R2 bucket for the photos and voice notes of the chat, and for runners'
+# ID photos. The API and the worker both need it. Until all four are set the apps only offer
+# texts and calls, and ID photos stay on this machine's disk.
+R2_ENDPOINT_URL = os.getenv("R2_ENDPOINT_URL", "")  # https://<account id>.r2.cloudflarestorage.com
+R2_BUCKET = os.getenv("R2_BUCKET", "")
+R2_ACCESS_KEY_ID = os.getenv("R2_ACCESS_KEY_ID", "")
+R2_SECRET_ACCESS_KEY = os.getenv("R2_SECRET_ACCESS_KEY", "")
+R2_TIMEOUT_SECONDS = int(os.getenv("R2_TIMEOUT_SECONDS", 10))
+STORAGES = {
+    "default": {
+        "BACKEND": "backend.files.BucketStorage"
+        if all((R2_ENDPOINT_URL, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY))
+        else "django.core.files.storage.FileSystemStorage"
+    },
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
 
 # Business rules. Money in pesewas, rates in basis points (1500 = 15%).
 # The fee and limits apply until an owner changes one in the admin app (apps.rules); after

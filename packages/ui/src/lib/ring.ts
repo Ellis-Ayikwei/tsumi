@@ -1,4 +1,4 @@
-/** Ringing sounds, made on the spot so there is no audio file to download. */
+/** Ringing sounds, made on the spot so there is no audio file to download, and a sound meter. */
 
 let audio: AudioContext | null = null;
 
@@ -14,6 +14,27 @@ export function allowSound(): () => void {
     window.removeEventListener("click", allow, { capture: true });
     window.removeEventListener("keydown", allow, { capture: true });
   };
+}
+
+/** `level` tells how loud a microphone is right now, from 0 to 1. Always 0 where the browser can't measure it. */
+export function measure(mic: MediaStream): { level: () => number; end: () => void } {
+  try {
+    if (!audio) throw new Error("No sound yet");
+    void audio.resume();
+    const source = audio.createMediaStreamSource(mic); // Firefox refuses when it runs at another speed than the speaker.
+    const meter = audio.createAnalyser();
+    source.connect(meter);
+    const wave = new Uint8Array(meter.fftSize);
+    return {
+      level() {
+        meter.getByteTimeDomainData(wave);
+        return wave.reduce((loudest, point) => Math.max(loudest, Math.abs(point - 128)), 0) / 128;
+      },
+      end: () => source.disconnect(),
+    };
+  } catch {
+    return { level: () => 0, end: () => undefined };
+  }
 }
 
 // [frequency in Hz, start, length in seconds]

@@ -27,6 +27,7 @@ import {
   Heart as HeartBase,
   Hourglass as HourglassBase,
   House as HouseBase,
+  Image as ImageBase,
   ListChecks as ListChecksBase,
   LockSimple as LockSimpleBase,
   MagnifyingGlass as MagnifyingGlassBase,
@@ -41,6 +42,7 @@ import {
   Package as PackageBase,
   PaperPlaneTilt as PaperPlaneTiltBase,
   Path as PathBase,
+  Pause as PauseBase,
   PencilSimple as PencilSimpleBase,
   Phone as PhoneBase,
   PhoneDisconnect as PhoneDisconnectBase,
@@ -54,8 +56,10 @@ import {
   SignOut as SignOutBase,
   SquaresFour as SquaresFourBase,
   Star as StarBase,
+  Stop as StopBase,
   Sun as SunBase,
   Target as TargetBase,
+  Trash as TrashBase,
   Tray as TrayBase,
   TrendUp as TrendUpBase,
   User as UserBase,
@@ -96,6 +100,7 @@ export const Headset = withWeight(HeadsetBase, "fill");
 export const Heart = withWeight(HeartBase, "fill");
 export const Home = withWeight(HouseBase, "fill");
 export const Hourglass = withWeight(HourglassBase, "fill");
+export const ImageIcon = withWeight(ImageBase, "fill");
 export const Inbox = withWeight(TrayBase, "fill");
 export const Lock = withWeight(LockSimpleBase, "fill");
 export const Mail = withWeight(EnvelopeSimpleBase, "fill");
@@ -107,6 +112,7 @@ export const MicOff = withWeight(MicrophoneSlashBase, "fill");
 export const Moon = withWeight(MoonBase, "fill");
 export const Navigation = withWeight(NavigationArrowBase, "fill");
 export const Package = withWeight(PackageBase, "fill");
+export const Pause = withWeight(PauseBase, "fill");
 export const Pencil = withWeight(PencilSimpleBase, "fill");
 export const Phone = withWeight(PhoneBase, "fill");
 export const PhoneOff = withWeight(PhoneDisconnectBase, "fill");
@@ -118,7 +124,9 @@ export const ShieldCheck = withWeight(ShieldCheckBase, "fill");
 export const ShoppingBag = withWeight(BagBase, "fill");
 export const SquaresFour = withWeight(SquaresFourBase, "fill");
 export const Star = withWeight(StarBase, "fill");
+export const Stop = withWeight(StopBase, "fill");
 export const Sun = withWeight(SunBase, "fill");
+export const Trash = withWeight(TrashBase, "fill");
 export const User = withWeight(UserBase, "fill");
 export const Users = withWeight(UsersBase, "fill");
 export const Wallet = withWeight(WalletBase, "fill");

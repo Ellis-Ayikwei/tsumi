@@ -6,6 +6,7 @@ from django.db.models import F, Q
 from django.utils import timezone
 
 from apps.Basemodel.models import Basemodel
+from backend.files import file_key, files_enabled, open_link
 
 # A call nobody answers in this time is missed. The apps stop ringing after the same time.
 RING_TIME = timedelta(seconds=45)
@@ -19,13 +20,16 @@ class MessageQuerySet(models.QuerySet):
 
 
 class Message(Basemodel):
-    """One line of an errand's chat: a text, or a voice call and how it went.
+    """One line of an errand's chat: a text, a photo, a voice note, or a voice call and how it went.
 
-    The app that sends a text picks its id, so sending it twice saves it once.
+    The app that sends a message picks its id, so sending it twice saves it once. The file of a
+    photo or voice note is stored under that id (backend/files.py).
     """
 
     class Kind(models.TextChoices):
         TEXT = "text", "Text"
+        PHOTO = "photo", "Photo"
+        VOICE = "voice", "Voice note"
         CALL = "call", "Voice call"
 
     class CallStatus(models.TextChoices):
@@ -46,6 +50,14 @@ class Message(Basemodel):
     body = models.CharField(max_length=2000, blank=True)
     read_at = models.DateTimeField(null=True, blank=True)
 
+    # In pixels, so the apps can leave room for a photo before it has loaded.
+    width = models.PositiveSmallIntegerField(null=True, blank=True)
+    height = models.PositiveSmallIntegerField(null=True, blank=True)
+
+    duration_ms = models.PositiveIntegerField(null=True, blank=True)
+    # How loud a voice note is from start to end, one digit (0 to 9) per bar the apps draw.
+    levels = models.CharField(max_length=64, null=True, blank=True)
+
     call_status = models.CharField(max_length=10, choices=CallStatus.choices, blank=True)
     answered_at = models.DateTimeField(null=True, blank=True)
     # Null on an ended call when neither app reported the end, so its length is unknown.
@@ -62,9 +74,11 @@ class Message(Basemodel):
         ]
         constraints = [
             models.CheckConstraint(
-                condition=(Q(kind="text", call_status="") & ~Q(body=""))
-                | (Q(kind="call", body="") & ~Q(call_status="")),
-                name="chat_message_is_text_or_call",
+                condition=(Q(kind="text", call_status="", width=None, duration_ms=None) & ~Q(body=""))
+                | Q(kind="photo", body="", call_status="", width__isnull=False, height__isnull=False, duration_ms=None)
+                | Q(kind="voice", body="", call_status="", width=None, duration_ms__isnull=False, levels__isnull=False)
+                | (Q(kind="call", body="", width=None, duration_ms=None) & ~Q(call_status="")),
+                name="chat_message_matches_its_kind",
             ),
             models.UniqueConstraint(
                 fields=["errand"],
@@ -75,6 +89,13 @@ class Message(Basemodel):
 
     def __str__(self):
         return f"Message {self.id} ({self.kind})"
+
+    @property
+    def file_url(self):
+        """A private link to the photo or the sound, for whoever may read this message."""
+        if self.kind in (self.Kind.PHOTO, self.Kind.VOICE) and files_enabled():
+            return open_link(file_key(self.sender_id, self.id))
+        return None
 
     @property
     def rang_out(self):

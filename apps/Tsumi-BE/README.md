@@ -73,7 +73,8 @@ Prefix `/tsumi/api/v1/`. Errors always use
 Codes: `validation_error`, `authentication_required`, `invalid_credentials`,
 `permission_denied`, `not_found`, `conflict` (someone else acted first or an
 illegal status change), `insufficient_funds` (meta has `shortfall_pesewas`),
-`payment_provider_error`, `payments_not_configured`, `rate_limit_exceeded`.
+`payment_provider_error`, `payments_not_configured`, `files_not_configured`,
+`files_unavailable`, `rate_limit_exceeded`.
 
 Public endpoints (everything else requires a JWT):
 `POST auth/register/`, `POST auth/login/`, `POST auth/refresh_token/`,
@@ -85,7 +86,7 @@ Public endpoints (everything else requires a JWT):
 | Agents | `agents/me/` (GET/PATCH availability, vehicle), `agents/me/kyc/` (POST multipart) |
 | Errands | `errands/` (GET, POST), `errands/<id>/`, `errands/<id>/accept|release|start|deliver|confirm|cancel|rate/` |
 | Wallet | `wallet/`, `wallet/ledger/`, `wallet/deposits/`, `wallet/deposits/<reference>/`, `wallet/withdrawals/` |
-| Chat | `chat/<errand_id>/messages/` (GET, POST), `chat/<errand_id>/read/`, `chat/<errand_id>/call/`, `chat/calls/<call_id>/accept|end|signal/` |
+| Chat | `chat/<errand_id>/messages/` (GET, POST), `chat/<errand_id>/upload/`, `chat/<errand_id>/read/`, `chat/<errand_id>/call/`, `chat/calls/<call_id>/accept|end|signal/` |
 | Disputes | `disputes/` (GET, POST) |
 | Notifications | `notifications/`, `notifications/<id>/read/`, `notifications/read-all/` |
 | Trust | `trust/badges/`, `trust/users/<id>/badges/` |
@@ -111,6 +112,24 @@ uvicorn backend.asgi:application --host 0.0.0.0 --port $PORT --lifespan off \
 
 Calls go straight between the two browsers, or through Cloudflare's relay when they
 cannot reach each other (`CLOUDFLARE_TURN_KEY_ID`). The server never carries the sound.
+
+Photos and voice notes: the app asks `upload/` for a link, sends the file straight to a
+private Cloudflare R2 bucket with it, and then posts the message under the same id. Each
+message comes with a link to its file that works for one to two hours (`backend/files.py`).
+Runners' ID photos go through the API into the same bucket, and only staff can open them.
+The API and the worker need `R2_ENDPOINT_URL`, `R2_BUCKET`, and the key and secret of an R2
+API token with Object Read & Write on that bucket only. Until then ID photos are kept in
+`media/`, which the worker has to share with the API. The bucket needs this CORS policy,
+with the addresses of the customer and runner apps:
+
+```json
+[{
+  "AllowedOrigins": ["https://app.example.com", "https://runner.example.com"],
+  "AllowedMethods": ["PUT"],
+  "AllowedHeaders": ["content-type", "cache-control", "if-none-match"],
+  "MaxAgeSeconds": 3600
+}]
+```
 
 Background: `celery -A backend worker` and one `celery -A backend beat`
 (reconciles Paystack deposits whose webhook never arrived, every 10 minutes).

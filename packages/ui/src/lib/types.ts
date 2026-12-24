@@ -105,15 +105,20 @@ export interface Errand {
 
 export type CallStatus = "ringing" | "active" | "ended" | "missed" | "declined" | "busy";
 
-/** One line of an errand's chat: a text, or a voice call and how it went. */
+/** One line of an errand's chat: a text, a photo, a voice note, or a voice call and how it went. */
 export interface ChatMessage {
   id: string;
   errand: string;
   errand_title: string;
   sender: PublicUser;
-  kind: "text" | "call";
+  kind: "text" | "photo" | "voice" | "call";
   body: string;
-  call_status: CallStatus | ""; // Empty on texts.
+  file_url: string | null; // A private link to the photo or sound. Works for one to two hours.
+  width: number | null;
+  height: number | null;
+  duration_ms: number | null;
+  levels: string | null; // How loud a voice note is over time, one digit per bar.
+  call_status: CallStatus | ""; // Empty on everything but calls.
   created_at: string;
   read_at: string | null;
   answered_at: string | null;
@@ -124,6 +129,7 @@ export interface ChatPage {
   next: string | null;
   previous: string | null;
   results: ChatMessage[]; // Newest first.
+  can_attach: boolean; // False when the server has no storage for photos and voice notes.
 }
 
 export interface CallJoin {

@@ -150,11 +150,46 @@ function SplitDialog({
   );
 }
 
+function lengthOf(ms: number): string {
+  const seconds = Math.round(ms / 1000);
+  return seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
+}
+
 function callResult({ call_status, answered_at, ended_at }: ChatLine): string {
   if (!answered_at) return { missed: "not answered", declined: "declined", busy: "line busy" }[call_status as string] ?? "ringing";
-  if (!ended_at) return "answered";
-  const seconds = Math.round((new Date(ended_at).getTime() - new Date(answered_at).getTime()) / 1000);
-  return seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
+  return ended_at ? lengthOf(new Date(ended_at).getTime() - new Date(answered_at).getTime()) : "answered";
+}
+
+/** A photo or a voice note, straight from the private storage. */
+function SentFile({ line }: { line: ChatLine }) {
+  if (!line.file_url) {
+    return (
+      <span className="rounded-2xl border px-3 py-2">
+        This {line.kind === "photo" ? "photo" : "voice note"} can&apos;t be opened: file storage is not set up.
+      </span>
+    );
+  }
+  if (line.kind === "voice") {
+    return (
+      <span className={cn("flex max-w-full flex-wrap items-center gap-x-3 gap-y-1", line.from_runner && "justify-end")}>
+        <audio controls preload="none" src={line.file_url} className="h-10 w-72 max-w-full" />
+        Voice note, {lengthOf(line.duration_ms ?? 0)}
+      </span>
+    );
+  }
+  return (
+    <a href={line.file_url} target="_blank" rel="noreferrer" className="rounded-2xl focus-visible:outline-2">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={line.file_url}
+        width={line.width ?? undefined}
+        height={line.height ?? undefined}
+        loading="lazy"
+        alt="Photo, opens in full"
+        className="h-auto max-h-72 w-auto max-w-full rounded-2xl border"
+      />
+    </a>
+  );
 }
 
 /** What the customer and the runner wrote to each other. The API sends it only with a dispute. */
@@ -180,6 +215,8 @@ export function ChatCard({ errand }: { errand: AdminErrandDetail }) {
                   {line.answered_at ? <Phone className="h-4 w-4" aria-hidden /> : <PhoneMissed className="h-4 w-4" aria-hidden />}
                   Voice call, {callResult(line)}
                 </span>
+              ) : line.kind !== "text" ? (
+                <SentFile line={line} />
               ) : (
                 <span
                   className={cn(

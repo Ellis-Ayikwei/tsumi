@@ -392,7 +392,10 @@ def kyc_document(request, pk, which):
     document = getattr(profile, which)
     if not document:
         raise NotFound("No file uploaded.")
-    return FileResponse(document.open("rb"))
+    try:
+        return FileResponse(document.open("rb"))
+    except FileNotFoundError:
+        raise NotFound("This photo isn't in storage. Ask the runner to send it again.")
 
 
 # Errands ---------------------------------------------------------------------

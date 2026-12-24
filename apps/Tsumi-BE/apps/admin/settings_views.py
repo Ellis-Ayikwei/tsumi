@@ -25,6 +25,7 @@ from apps.User.models import AgentProfile, User
 from apps.wallet.models import Withdrawal
 from apps.wallet.services import deposits_needing_a_person
 from backend.api_exceptions import Conflict
+from backend.files import files_enabled
 
 from .models import StaffAction, record
 from .serializers import (
@@ -211,6 +212,7 @@ def platform_settings(request):
                 "payments": bool(settings.PAYSTACK_SECRET_KEY),
                 "email": all((settings.SCRUBIMAIL_API_KEY, settings.SCRUBIMAIL_DOMAIN_ID, settings.EMAIL_FROM_ADDRESS)),
                 "calls": all((settings.CLOUDFLARE_TURN_KEY_ID, settings.CLOUDFLARE_TURN_API_TOKEN)),
+                "files": files_enabled(),
             },
         },
         status=status.HTTP_201_CREATED if request.method == "POST" else status.HTTP_200_OK,

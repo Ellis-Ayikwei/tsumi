@@ -297,6 +297,8 @@ into my commit, and a checkout or stash can wipe hours of work.
     `Basemodel` with UUID ids, single error envelope, `backend/test_settings.py`.
     Chat and calls live in `apps/chat`. Apps write over HTTP and listen on a WebSocket held by
     the realtime service (the same code run by uvicorn, port 8001); events reach it through Redis.
+    Photos and voice notes go straight from the phone to a private R2 bucket (`R2_*`, on the API and the
+    worker), which also holds runners' ID photos; `backend/files.py` signs the links.
   - `apps/Tsumi-Admin-FE`: admin console, Next.js 15 + shadcn/ui (Radix,
     Tailwind 3), served under `/admin`, port 3002.
   - `apps/Tsumi-Customer-FE` (port 3003) and `apps/Tsumi-Agent-FE` (port 3004):
