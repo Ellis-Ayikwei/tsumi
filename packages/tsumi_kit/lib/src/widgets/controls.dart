@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../money.dart';
+import '../theme/icons.dart';
 import '../theme/tokens.dart';
 
 /// Big GHS amount field with quick-pick presets (pesewas).
@@ -173,8 +174,8 @@ class StarRatingInput extends StatelessWidget {
             tooltip: '$n star${n > 1 ? 's' : ''}',
             onPressed: () => onChanged(n),
             icon: Icon(
-              n <= value ? Icons.star_rounded : Icons.star_outline_rounded,
-              color: n <= value ? const Color(0xFFFBBF24) : c.mutedForeground,
+              TsumiIcons.star,
+              color: n <= value ? const Color(0xFFFBBF24) : c.mutedForeground.withAlpha(77),
             ),
           ),
       ],

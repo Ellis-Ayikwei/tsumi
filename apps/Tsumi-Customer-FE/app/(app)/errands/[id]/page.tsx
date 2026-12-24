@@ -1,12 +1,12 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { BadgeCheck, Check, MapPin, Phone, ShieldCheck, Star } from "lucide-react";
 import { use, useState } from "react";
 import { toast } from "sonner";
 
 import { ActionSheet } from "@tsumi/ui/components/action-sheet";
 import { Button } from "@tsumi/ui/components/button";
+import { ChatLink } from "@tsumi/ui/components/chat-link";
 import { StarRating } from "@tsumi/ui/components/controls";
 import { DisputeSheet } from "@tsumi/ui/components/dispute-sheet";
 import {
@@ -18,13 +18,20 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from "@tsumi/ui/components/drawer";
+import { BadgeCheck, Check, Phone, ShieldCheck, Star } from "@tsumi/ui/components/icons";
 import { AppHeader } from "@tsumi/ui/components/mobile-shell";
 import { RouteMap } from "@tsumi/ui/components/route-map";
+import { StateIcon } from "@tsumi/ui/components/state-icon";
 import { ErrorState, LoadingList } from "@tsumi/ui/components/states";
 import { StatusBadge } from "@tsumi/ui/components/status-badge";
+import { StopMarker } from "@tsumi/ui/components/stop-marker";
 import { Textarea } from "@tsumi/ui/components/textarea";
 import { ApiError } from "@tsumi/ui/lib/api";
 import { formatDateTime } from "@tsumi/ui/lib/format";
+import errandAccepted from "@tsumi/ui/images/errand-accepted.webp";
+import errandDelivered from "@tsumi/ui/images/errand-delivered.webp";
+import errandOnTheWay from "@tsumi/ui/images/errand-on-the-way.webp";
+import errandWaiting from "@tsumi/ui/images/errand-waiting.webp";
 import { errandStops } from "@tsumi/ui/lib/stops";
 import { formatGhs } from "@tsumi/ui/lib/money";
 import type { Errand, ErrandStatus, UserBadge } from "@tsumi/ui/lib/types";
@@ -40,6 +47,14 @@ const PROGRESS: { status: ErrandStatus; label: string }[] = [
   { status: "delivered", label: "Done, confirm" },
   { status: "completed", label: "Paid" },
 ];
+
+// Stages where someone is waiting on a person get a picture; the rest get a line icon.
+const STAGE_IMAGE: Partial<Record<ErrandStatus, typeof errandWaiting>> = {
+  open: errandWaiting,
+  accepted: errandAccepted,
+  in_progress: errandOnTheWay,
+  delivered: errandDelivered,
+};
 
 const LIVE: ErrandStatus[] = ["open", "accepted", "in_progress", "delivered", "disputed"];
 
@@ -79,7 +94,6 @@ function RateSheet({ errand, onDone }: { errand: Errand; onDone: () => void }) {
           <StarRating value={stars} onChange={setStars} />
           <Textarea
             aria-label="Comment"
-            className="rounded-xl"
             placeholder="Anything to add? (optional)"
             value={comment}
             onChange={(e) => setComment(e.target.value)}
@@ -124,38 +138,81 @@ export default function ErrandDetailPage({ params }: { params: Promise<{ id: str
   if (isLoading) return <div className="p-4"><LoadingList /></div>;
   if (error || !errand) return <div className="p-4"><ErrorState error={error} onRetry={() => refetch()} /></div>;
 
+  const stageImage = STAGE_IMAGE[errand.status];
   const progressIndex = PROGRESS.findIndex((p) => p.status === errand.status);
 
   return (
     <>
       <AppHeader back title={errand.title} subtitle={`Posted ${formatDateTime(errand.created_at)}`} />
       <div className="space-y-4 px-4 pb-6">
-        <section className="rounded-3xl border bg-card p-5 shadow-sm">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-muted">
-              <ErrandTypeIcon type={errand.errand_type} className="h-6 w-6" />
+        <section className="overflow-hidden rounded-3xl border bg-card shadow-sm">
+          {stageImage && (
+            <div className="relative">
+              <img src={stageImage.src} width={stageImage.width} height={stageImage.height} alt="" className="block h-auto w-full" />
+              <div className="absolute bottom-3 left-3">
+                <StatusBadge status={errand.status} />
+              </div>
             </div>
-            <StatusBadge status={errand.status} />
+          )}
+          <div className="p-5">
+            {!stageImage && (
+              <div className="mb-5 flex items-start justify-between gap-3">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-muted">
+                  <ErrandTypeIcon type={errand.errand_type} className="h-6 w-6" />
+                </div>
+                <StatusBadge status={errand.status} />
+              </div>
+            )}
+            {progressIndex >= 0 && (
+              <ol className="flex gap-1.5" aria-label="Progress">
+                {PROGRESS.map((p, i) => (
+                  <li key={p.status} className="flex-1">
+                    <div className={cn("h-1.5 rounded-full", i <= progressIndex ? "bg-brand" : "bg-muted")} />
+                    <p className={cn("mt-1.5 text-[10px] leading-tight", i === progressIndex ? "font-semibold" : "text-muted-foreground")}>
+                      {p.label}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            )}
+            {errand.status === "open" && (
+              <p className="mt-4 text-sm text-muted-foreground">Verified runners nearby can see your errand. You will be notified when one accepts.</p>
+            )}
+            {errand.status === "delivered" && (
+              <div className="mt-5">
+                <ActionSheet
+                  trigger={<Button size="xl" variant="brand" className="w-full"><Check /> Confirm and pay runner</Button>}
+                  title="Is everything done?"
+                  description={`We'll release ${formatGhs(errand.price_pesewas)} to ${errand.agent?.display_name ?? "the runner"}. This can't be undone.`}
+                  confirmLabel="Yes, release payment"
+                  confirmVariant="brand"
+                  onConfirm={async () => {
+                    await act("confirm");
+                    toast.success("Payment released. Thanks for using Tsumi!");
+                  }}
+                />
+              </div>
+            )}
+            {errand.status === "completed" && (
+              <div className="mt-5 flex items-center gap-4 rounded-2xl bg-muted p-4">
+                <StateIcon name="check" className="text-brand" />
+                <p className="text-sm">All done. Your runner has been paid.</p>
+              </div>
+            )}
+            {errand.status === "disputed" && (
+              <div className="flex items-center gap-4 rounded-2xl bg-muted p-4">
+                <StateIcon name="headphones" />
+                <p className="text-sm">Tsumi support is reviewing this errand. Your money stays held until they decide.</p>
+              </div>
+            )}
+            {(errand.status === "cancelled" || errand.status === "refunded") && (
+              <div className="flex items-center gap-4 rounded-2xl bg-muted p-4">
+                <StateIcon name="wallet" />
+                <p className="text-sm">{formatGhs(errand.price_pesewas)} is back in your Tsumi wallet.</p>
+              </div>
+            )}
+            {errand.cancel_reason && <p className="mt-4 text-sm text-muted-foreground">Reason: {errand.cancel_reason}</p>}
           </div>
-          {progressIndex >= 0 && (
-            <ol className="mt-5 flex gap-1.5" aria-label="Progress">
-              {PROGRESS.map((p, i) => (
-                <li key={p.status} className="flex-1">
-                  <div className={cn("h-1.5 rounded-full", i <= progressIndex ? "bg-brand" : "bg-muted")} />
-                  <p className={cn("mt-1.5 text-[10px] leading-tight", i === progressIndex ? "font-semibold" : "text-muted-foreground")}>
-                    {p.label}
-                  </p>
-                </li>
-              ))}
-            </ol>
-          )}
-          {errand.status === "open" && (
-            <p className="mt-4 text-sm text-muted-foreground">Verified runners nearby can see your errand. You will be notified when one accepts.</p>
-          )}
-          {errand.status === "disputed" && (
-            <p className="mt-4 text-sm text-muted-foreground">Tsumi support is reviewing this errand. Your money stays held until they decide.</p>
-          )}
-          {errand.cancel_reason && <p className="mt-4 text-sm text-muted-foreground">Reason: {errand.cancel_reason}</p>}
         </section>
 
         {errand.agent && (
@@ -173,11 +230,14 @@ export default function ErrandDetailPage({ params }: { params: Promise<{ id: str
                 ))}
               </div>
             </div>
+            {!errand.agent.is_deleted && (
+              <ChatLink href={`/errands/${id}/chat`} name={errand.agent.display_name} unread={errand.unread_messages} />
+            )}
             {errand.contact_phone && (
               <a
                 href={`tel:${errand.contact_phone}`}
                 aria-label={`Call ${errand.agent.display_name}`}
-                className="flex h-11 w-11 items-center justify-center rounded-full bg-brand text-brand-foreground"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand text-brand-foreground"
               >
                 <Phone className="h-5 w-5" />
               </a>
@@ -187,11 +247,11 @@ export default function ErrandDetailPage({ params }: { params: Promise<{ id: str
 
         <section className="space-y-3 rounded-3xl border bg-card p-5 text-sm shadow-sm">
           <RouteMap stops={errandStops(errand)} />
-          <ol className="space-y-2">
-            {errandStops(errand).map((stop, i) => (
-              <li key={stop.position} className="flex gap-2">
-                <MapPin className={`h-4 w-4 shrink-0 ${stop.kind === "pickup" ? "text-muted-foreground" : "text-brand"}`} aria-hidden />
-                <span>
+          <ol>
+            {errandStops(errand).map((stop, i, stops) => (
+              <li key={stop.position} className="flex gap-3">
+                <StopMarker kind={stop.kind} center={16} first={i === 0} last={i === stops.length - 1} />
+                <span className="py-1.5">
                   <span className="text-muted-foreground">{i + 1}. {stop.kind === "pickup" ? "Pickup" : "Drop-off"}: </span>
                   {stop.address}
                   {stop.note && <span className="block text-xs text-muted-foreground">{stop.note}</span>}
@@ -210,20 +270,9 @@ export default function ErrandDetailPage({ params }: { params: Promise<{ id: str
         </section>
 
         <div className="space-y-2">
-          {errand.status === "delivered" && (
-            <ActionSheet
-              trigger={<Button size="xl" variant="brand" className="w-full"><Check /> Confirm and pay runner</Button>}
-              title="Is everything done?"
-              description={`We'll release ${formatGhs(errand.price_pesewas)} to ${errand.agent?.display_name ?? "the runner"}. This can't be undone.`}
-              confirmLabel="Yes, release payment"
-              confirmVariant="brand"
-              onConfirm={async () => {
-                await act("confirm");
-                toast.success("Payment released. Thanks for using Tsumi!");
-              }}
-            />
+          {errand.status === "completed" && !errand.is_rated && errand.agent && !errand.agent.is_deleted && (
+            <RateSheet errand={errand} onDone={refresh} />
           )}
-          {errand.status === "completed" && !errand.is_rated && errand.agent && <RateSheet errand={errand} onDone={refresh} />}
           {(errand.status === "in_progress" || errand.status === "delivered") && (
             <DisputeSheet client={client} errand={errand} audience="customer" onDone={refresh} />
           )}

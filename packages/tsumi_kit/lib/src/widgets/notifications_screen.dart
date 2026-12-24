@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../format.dart';
 import '../providers.dart';
 import '../session.dart';
+import '../theme/icons.dart';
 import '../theme/tokens.dart';
 import 'layout.dart';
 import 'states.dart';
@@ -42,7 +43,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           value: inbox,
           onRetry: () => ref.invalidate(notificationsProvider),
           data: (page) => page.results.isEmpty
-              ? const EmptyView(title: "You're all caught up", icon: Icons.notifications_none)
+              ? const EmptyView(title: "You're all caught up", icon: TsumiIcons.bell)
               : Column(
                   children: [
                     for (final n in page.results)

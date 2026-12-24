@@ -1,7 +1,6 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, ShieldAlert, Wifi, WifiOff } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -17,7 +16,9 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@tsumi/ui/components/drawer";
+import { Bell, ShieldAlert, Wifi, WifiOff } from "@tsumi/ui/components/icons";
 import { AppHeader } from "@tsumi/ui/components/mobile-shell";
+import { StateIcon } from "@tsumi/ui/components/state-icon";
 import { EmptyState, ErrorState, LoadingList } from "@tsumi/ui/components/states";
 import { ApiError } from "@tsumi/ui/lib/api";
 import { formatGhs } from "@tsumi/ui/lib/money";
@@ -35,20 +36,22 @@ function JobSheet({ job, onClose }: { job: Errand | null; onClose: () => void })
     if (!job) return;
     setBusy(true);
     try {
-      await api(`/errands/${job.id}/accept/`, { method: "POST" });
+      await api(`/errands/${job.id}/accept/`, {
+        method: "POST",
+        // What the sheet says they earn. If it is less by now, the API refuses and says so.
+        body: { agent_payout_pesewas: job.agent_payout_pesewas },
+      });
       queryClient.invalidateQueries({ queryKey: ["jobs"] });
       toast.success("Job accepted. Head to the pickup.");
       router.push(`/jobs/${job.id}`);
     } catch (err) {
-      const taken = err instanceof ApiError && (err.status === 409 || err.status === 404);
+      const gone = err instanceof ApiError && err.status === 404;
       toast.error(
-        taken && err.message.includes("active errands")
-          ? err.message
-          : taken
-            ? "Another runner took this job."
-            : err instanceof ApiError
-              ? err.message
-              : "Could not accept. Try again."
+        gone
+          ? "Another runner took this job."
+          : err instanceof ApiError
+            ? err.message
+            : "Could not accept. Try again."
       );
       queryClient.invalidateQueries({ queryKey: ["jobs"] });
       onClose();
@@ -167,7 +170,7 @@ export default function JobsPage() {
             {jobs.isLoading && <LoadingList />}
             {jobs.error && <ErrorState error={jobs.error} onRetry={() => jobs.refetch()} />}
             {jobs.data?.results.length === 0 && (
-              <EmptyState title="No open jobs right now" hint="Stay online. We check for new errands every few seconds." />
+              <EmptyState icon={<StateIcon name="search" />} title="No open jobs right now" hint="Stay online. We check for new errands every few seconds." />
             )}
             <div className="space-y-3">
               {jobs.data?.results.map((job) => (

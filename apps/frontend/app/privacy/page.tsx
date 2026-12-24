@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import Link from "next/link";
+import { Logo } from "@tsumi/ui/components/logo";
 import { Shield, Lock, Eye, Database, UserCheck, AlertCircle } from "lucide-react";
 
 export default function PrivacyPage() {
@@ -10,7 +11,7 @@ export default function PrivacyPage() {
       icon: Database,
       title: "Information We Collect",
       content:
-        "We collect information you provide directly (name, phone, email, Ghana Card details for runners), location data for tracking, payment information, and usage data. We use cookies and similar technologies to improve your experience.",
+        "We collect what you give us: your name, email address, phone number and mobile money number, your errands with their addresses, and the messages, photos and voice notes in your chats. Runners also send an ID document and a selfie. We keep a record of your payments and usage data. Calls in the app are not recorded. We use cookies and similar technologies to improve your experience.",
     },
     {
       icon: Eye,
@@ -22,19 +23,19 @@ export default function PrivacyPage() {
       icon: Lock,
       title: "Data Security",
       content:
-        "We implement industry-standard security measures including encryption, secure servers, and regular security audits. Payment data is processed through certified payment processors (Paystack). However, no system is 100% secure—we encourage strong passwords and account protection.",
+        "We implement industry-standard security measures including encryption, secure servers, and regular security audits. Payment data is processed through certified payment processors (Paystack). However, no system is 100% secure, so choose a strong password and keep it to yourself.",
     },
     {
       icon: UserCheck,
       title: "Data Sharing",
       content:
-        "We share limited data with: runners (customer name, phone, delivery location), payment processors, cloud service providers, and law enforcement when required by law. We NEVER sell your personal data to third parties for marketing.",
+        "We share limited data with: runners (customer name, phone, delivery location), payment processors, cloud service providers, and law enforcement when required by law. When one of you reports a problem with an errand, our support team can read its chat. We NEVER sell your personal data to third parties for marketing.",
     },
     {
       icon: Shield,
       title: "Your Rights",
       content:
-        "You have the right to: access your data, request corrections, delete your account, opt-out of marketing communications, and withdraw consent. Contact us at privacy@tsumi.gh to exercise these rights.",
+        "You have the right to: access your data, request corrections, delete your account, opt-out of marketing communications, and withdraw consent. You can delete your account yourself, in the app or on this website. For the rest, contact us at privacy@tsumi.gh.",
     },
   ];
 
@@ -45,7 +46,7 @@ export default function PrivacyPage() {
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <Link href="/">
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Tsumi</h1>
+              <Logo className="h-5 w-auto text-gray-900 dark:text-white" />
             </Link>
             <Link
               href="/"
@@ -70,7 +71,7 @@ export default function PrivacyPage() {
                   Privacy Policy
                 </h1>
                 <p className="text-gray-600 dark:text-gray-400 mt-2">
-                  Last updated: January 2025
+                  Last updated: December 2026
                 </p>
               </div>
             </div>
@@ -120,9 +121,9 @@ export default function PrivacyPage() {
               <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 border border-gray-200 dark:border-gray-800">
                 <h3 className="font-bold text-gray-900 dark:text-white mb-3">Location Data</h3>
                 <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
-                  We collect location data to match you with nearby runners and enable real-time
-                  tracking. You can disable location access in settings, but this may limit
-                  functionality.
+                  We read your location only when you choose a place on the map, to start the map
+                  near you, and we save the place you choose. We don&apos;t follow customers or runners
+                  during an errand. You can switch location access off and search for places instead.
                 </p>
               </div>
 
@@ -137,8 +138,13 @@ export default function PrivacyPage() {
               <div className="bg-white dark:bg-gray-900 rounded-2xl p-6 border border-gray-200 dark:border-gray-800">
                 <h3 className="font-bold text-gray-900 dark:text-white mb-3">Data Retention</h3>
                 <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
-                  We retain your data as long as your account is active or as needed for legal
-                  compliance. You can request account deletion at any time.
+                  We keep your data for as long as you have an account. When you{" "}
+                  <Link href="/delete-account" className="text-gray-900 dark:text-white underline">
+                    delete your account
+                  </Link>
+                  , we switch it off straight away and erase it after 30 days. Tax law asks us to keep the
+                  amount, date and reference of each payment for at least six years. Your name isn&apos;t
+                  on them.
                 </p>
               </div>
 

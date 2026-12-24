@@ -10,10 +10,10 @@ class ErrandTypeInfo {
 }
 
 const errandTypes = [
-  ErrandTypeInfo('delivery', 'Delivery', 'Send something across town', Icons.delivery_dining_rounded),
-  ErrandTypeInfo('pickup', 'Pickup', 'Collect and bring it to you', Icons.inventory_2_rounded),
-  ErrandTypeInfo('shopping', 'Shopping', 'Buy from a shop or market', Icons.shopping_bag_rounded),
-  ErrandTypeInfo('custom', 'Anything', 'Queue, pay a bill, drop keys', Icons.auto_awesome_rounded),
+  ErrandTypeInfo('delivery', 'Delivery', 'Send something across town', TsumiIcons.delivery),
+  ErrandTypeInfo('pickup', 'Pickup', 'Collect and bring it to you', TsumiIcons.package),
+  ErrandTypeInfo('shopping', 'Shopping', 'Buy from a shop or market', TsumiIcons.shopping),
+  ErrandTypeInfo('custom', 'Anything', 'Queue, pay a bill, drop keys', TsumiIcons.anything),
 ];
 
 IconData errandTypeIcon(String type) =>

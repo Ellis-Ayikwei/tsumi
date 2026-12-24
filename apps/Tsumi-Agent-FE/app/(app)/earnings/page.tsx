@@ -1,12 +1,11 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowUpRight } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@tsumi/ui/components/button";
-import { AmountInput, ChoiceChips } from "@tsumi/ui/components/controls";
+import { AmountInput } from "@tsumi/ui/components/controls";
 import {
   Drawer,
   DrawerContent,
@@ -16,11 +15,12 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from "@tsumi/ui/components/drawer";
-import { Input } from "@tsumi/ui/components/input";
-import { Label } from "@tsumi/ui/components/label";
+import { ArrowUpRight } from "@tsumi/ui/components/icons";
 import { LedgerRow } from "@tsumi/ui/components/ledger-row";
 import { AppHeader } from "@tsumi/ui/components/mobile-shell";
+import { MomoFields, type MomoAccount } from "@tsumi/ui/components/momo-fields";
 import { useSession } from "@tsumi/ui/components/session-gate";
+import { StateIcon } from "@tsumi/ui/components/state-icon";
 import { EmptyState, ErrorState, LoadingList } from "@tsumi/ui/components/states";
 import { StatusBadge } from "@tsumi/ui/components/status-badge";
 import { ApiError } from "@tsumi/ui/lib/api";
@@ -30,25 +30,17 @@ import type { LedgerEntry, Page, WalletSummary, Withdrawal } from "@tsumi/ui/lib
 
 import { api } from "@/lib/client";
 
-const MIN_WITHDRAWAL_PESEWAS = 1000;
-const NETWORKS = [
-  { value: "mtn", label: "MTN MoMo" },
-  { value: "telecel", label: "Telecel Cash" },
-  { value: "airteltigo", label: "AirtelTigo" },
-] as const;
-
-function WithdrawSheet({ balancePesewas }: { balancePesewas: number }) {
+function WithdrawSheet({ balancePesewas, minPesewas }: { balancePesewas: number; minPesewas: number }) {
   const user = useSession();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState("");
-  const [network, setNetwork] = useState<Withdrawal["network"]>("mtn");
-  const [momo, setMomo] = useState(user.phone_number ?? "");
+  const [momo, setMomo] = useState<MomoAccount>({ network: "mtn", momo_number: user.phone_number ?? "" });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const pesewas = parseGhsToPesewas(amount);
   const tooMuch = pesewas !== null && pesewas > balancePesewas;
-  const tooLittle = pesewas !== null && pesewas > 0 && pesewas < MIN_WITHDRAWAL_PESEWAS;
+  const tooLittle = pesewas !== null && pesewas > 0 && pesewas < minPesewas;
 
   async function submit() {
     setBusy(true);
@@ -56,7 +48,7 @@ function WithdrawSheet({ balancePesewas }: { balancePesewas: number }) {
     try {
       await api("/wallet/withdrawals/", {
         method: "POST",
-        body: { amount_pesewas: pesewas, network, momo_number: momo },
+        body: { amount_pesewas: pesewas, ...momo },
       });
       queryClient.invalidateQueries({ queryKey: ["wallet"] });
       queryClient.invalidateQueries({ queryKey: ["withdrawals"] });
@@ -80,7 +72,7 @@ function WithdrawSheet({ balancePesewas }: { balancePesewas: number }) {
       }}
     >
       <DrawerTrigger asChild>
-        <Button size="sm" className="rounded-full bg-white text-zinc-900 hover:bg-white/90" disabled={balancePesewas < MIN_WITHDRAWAL_PESEWAS}>
+        <Button size="sm" className="rounded-full bg-white text-neutral-900 hover:bg-white/90" disabled={!balancePesewas || balancePesewas < minPesewas}>
           <ArrowUpRight /> Withdraw
         </Button>
       </DrawerTrigger>
@@ -92,16 +84,12 @@ function WithdrawSheet({ balancePesewas }: { balancePesewas: number }) {
         <div className="space-y-4 px-5 py-2">
           <AmountInput id="withdraw-amount" value={amount} onChange={setAmount} />
           {tooMuch && <p className="text-sm text-destructive">That&apos;s more than your balance of {formatGhs(balancePesewas)}.</p>}
-          {tooLittle && <p className="text-sm text-destructive">The minimum withdrawal is {formatGhs(MIN_WITHDRAWAL_PESEWAS)}.</p>}
-          <ChoiceChips label="Network" value={network} onChange={setNetwork} options={[...NETWORKS]} />
-          <div className="grid gap-1.5">
-            <Label htmlFor="momo">MoMo number</Label>
-            <Input id="momo" type="tel" className="h-12 rounded-xl" placeholder="024 123 4567" value={momo} onChange={(e) => setMomo(e.target.value)} />
-          </div>
+          {tooLittle && <p className="text-sm text-destructive">The minimum withdrawal is {formatGhs(minPesewas)}.</p>}
+          <MomoFields value={momo} onChange={setMomo} />
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         </div>
         <DrawerFooter>
-          <Button size="xl" onClick={submit} disabled={busy || !pesewas || tooMuch || tooLittle || !momo.trim()}>
+          <Button size="xl" onClick={submit} disabled={busy || !pesewas || tooMuch || tooLittle || !momo.momo_number.trim()}>
             {busy ? "Requesting..." : pesewas ? `Withdraw ${formatGhs(pesewas)}` : "Enter an amount"}
           </Button>
         </DrawerFooter>
@@ -127,7 +115,7 @@ export default function EarningsPage() {
     <>
       <AppHeader large title="Earnings" />
       <div className="space-y-5 px-4">
-        <section className="rounded-3xl bg-gradient-to-br from-zinc-900 via-zinc-800 to-emerald-900 p-5 text-white shadow-lg">
+        <section className="rounded-3xl bg-gradient-to-br from-neutral-900 via-neutral-800 to-emerald-900 dark:from-neutral-800 p-5 text-white shadow-lg">
           <p className="text-sm text-white/70">Available to withdraw</p>
           <p className="mt-1 text-4xl font-bold tabular-nums">{wallet.data ? formatGhs(balance) : "..."}</p>
           <div className="mt-4 flex items-center justify-between">
@@ -136,7 +124,7 @@ export default function EarningsPage() {
                 ? `${formatGhs(wallet.data.pending_withdrawals_pesewas)} on its way to MoMo`
                 : "Payouts land here when customers confirm"}
             </p>
-            <WithdrawSheet balancePesewas={balance} />
+            <WithdrawSheet balancePesewas={balance} minPesewas={wallet.data?.min_withdrawal_pesewas ?? 0} />
           </div>
         </section>
 
@@ -164,7 +152,7 @@ export default function EarningsPage() {
           <h2 className="mb-1 text-lg font-semibold">Activity</h2>
           {ledger.isLoading && <LoadingList />}
           {ledger.error && <ErrorState error={ledger.error} onRetry={() => ledger.refetch()} />}
-          {ledger.data?.results.length === 0 && <EmptyState title="No earnings yet" hint="Finish a job and your payout shows up here." />}
+          {ledger.data?.results.length === 0 && <EmptyState icon={<StateIcon name="wallet" />} title="No earnings yet" hint="Finish a job and your payout shows up here." />}
           <div className="divide-y">
             {ledger.data?.results.map((entry) => <LedgerRow key={entry.id} entry={entry} errandHref="/jobs" />)}
           </div>

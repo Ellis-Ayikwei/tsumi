@@ -1,10 +1,10 @@
 "use client";
 
-import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
 import { cn } from "../lib/utils";
+import { ChevronLeft, ChevronRight } from "./icons";
 
 export interface NavItem {
   href: string;
@@ -16,7 +16,7 @@ export interface NavItem {
 /** Phone-width column, centered on desktop, with room for the bottom nav. */
 export function MobileShell({ children, nav }: { children: React.ReactNode; nav?: NavItem[] }) {
   return (
-    <div className="mx-auto min-h-dvh w-full max-w-md bg-background sm:border-x">
+    <div className="mx-auto min-h-[calc(100dvh-var(--call-bar,0px))] w-full max-w-md bg-background sm:border-x">
       <div className={cn(nav && "pb-28")}>{children}</div>
       {nav && <BottomNav items={nav} />}
     </div>
@@ -59,23 +59,28 @@ export function BottomNav({ items }: { items: NavItem[] }) {
   );
 }
 
-/** Sticky, translucent header. `back` shows a back chevron; `large` renders a big page title. */
+/**
+ * Sticky, translucent header. `back` shows a back chevron; `large` renders a big page title;
+ * `href` makes the title and subtitle a link. Sticks below the bar of a call in progress (realtime.tsx).
+ */
 export function AppHeader({
   title,
   subtitle,
+  href,
   back,
   actions,
   large = false,
 }: {
   title: string;
   subtitle?: string;
+  href?: string;
   back?: boolean;
   actions?: React.ReactNode;
   large?: boolean;
 }) {
   const router = useRouter();
   return (
-    <header className="sticky top-0 z-30 bg-background/80 px-4 pb-3 pt-safe backdrop-blur-xl">
+    <header className="sticky top-[var(--call-bar,0px)] z-30 bg-background/80 px-4 pb-3 pt-safe backdrop-blur-xl">
       <div className="flex h-14 items-center gap-2">
         {back && (
           <button
@@ -87,9 +92,15 @@ export function AppHeader({
             <ChevronLeft className="h-6 w-6" />
           </button>
         )}
-        <div className="min-w-0 flex-1">
+        <div className="relative min-w-0 flex-1">
           {!large && <h1 className="truncate text-lg font-semibold">{title}</h1>}
-          {!large && subtitle && <p className="truncate text-xs text-muted-foreground">{subtitle}</p>}
+          {!large && subtitle && (
+            <p className="flex items-center gap-1 text-xs text-muted-foreground">
+              <span className="truncate">{subtitle}</span>
+              {href && <ChevronRight className="h-3 w-3 shrink-0" aria-hidden />}
+            </p>
+          )}
+          {href && <Link href={href} aria-label={subtitle ?? title} className="absolute inset-0 rounded-md" />}
         </div>
         {actions && <div className="flex items-center gap-1">{actions}</div>}
       </div>

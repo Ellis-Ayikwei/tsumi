@@ -38,7 +38,7 @@ class JobsScreen extends ConsumerWidget {
         subtitle: online ? 'New errands appear here automatically' : 'Go online to see errands',
         actions: [
           CircleIconButton(
-            icon: Icons.notifications_none_rounded,
+            icon: TsumiIcons.bell,
             tooltip: 'Notifications',
             showDot: unread > 0,
             onPressed: () => context.push('/notifications'),
@@ -58,7 +58,7 @@ class JobsScreen extends ConsumerWidget {
               onTap: () => context.push('/verify'),
               child: Row(
                 children: [
-                  Icon(Icons.shield_outlined, color: c.warning, size: 28),
+                  Icon(TsumiIcons.shieldAlert, color: c.warning, size: 28),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -81,7 +81,7 @@ class JobsScreen extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  const Icon(Icons.chevron_right_rounded),
+                  const Icon(TsumiIcons.chevron, size: 18),
                 ],
               ),
             ),
@@ -91,7 +91,7 @@ class JobsScreen extends ConsumerWidget {
                 children: [
                   CircleAvatar(
                     backgroundColor: online ? c.brand.withAlpha(36) : c.muted,
-                    child: Icon(online ? Icons.wifi_rounded : Icons.wifi_off_rounded, color: online ? c.brand : c.mutedForeground),
+                    child: Icon(online ? TsumiIcons.online : TsumiIcons.offline, color: online ? c.brand : c.mutedForeground),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -122,7 +122,7 @@ class JobsScreen extends ConsumerWidget {
                   ? const EmptyView(
                       title: 'No open jobs right now',
                       hint: 'Stay online. We check for new errands every few seconds.',
-                      icon: Icons.radar_rounded,
+                      icon: TsumiIcons.searching,
                     )
                   : Column(
                       children: [
@@ -162,15 +162,16 @@ class _JobPreviewState extends ConsumerState<_JobPreview> {
     final api = ref.read(apiProvider);
     // The sheet can be swiped away mid-request: after that, ref and navigator are off limits.
     try {
-      await api.post('/errands/${widget.job.id}/accept/');
+      // What the sheet says they earn. If it is less by now, the API refuses and says so.
+      await api.post('/errands/${widget.job.id}/accept/', {'agent_payout_pesewas': widget.job.agentPayoutPesewas});
       if (!mounted) return;
       invalidateErrandData(ref);
       navigator.pop();
       router.push('/jobs/${widget.job.id}');
     } catch (e) {
       if (!mounted) return;
-      final taken = e is ApiError && (e.status == 409 || e.status == 404) && !e.message.contains('active errands');
-      showToast(context, taken ? 'Another runner took this job.' : errorMessage(e), error: true);
+      final gone = e is ApiError && e.status == 404;
+      showToast(context, gone ? 'Another runner took this job.' : errorMessage(e), error: true);
       if (e is ApiError) {
         ref.invalidate(errandsProvider(availableQuery));
         navigator.pop();

@@ -152,6 +152,11 @@ class EscrowHold(Basemodel):
         ]
 
 
+class CountedRatings(models.Manager):
+    def get_queryset(self):
+        return super().get_queryset().filter(removed_at=None)
+
+
 class Rating(Basemodel):
     errand = models.OneToOneField(Errand, on_delete=models.CASCADE, related_name="rating")
     rater = models.ForeignKey(
@@ -162,6 +167,11 @@ class Rating(Basemodel):
     )
     stars = models.PositiveSmallIntegerField()
     comment = models.CharField(max_length=1000, blank=True)
+    # Set when staff took an abusive review out. The errand stays rated.
+    removed_at = models.DateTimeField(null=True, blank=True)
+
+    objects = CountedRatings()
+    everything = models.Manager()
 
     class Meta:
         db_table = "ratings"

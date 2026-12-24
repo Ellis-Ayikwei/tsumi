@@ -1,13 +1,13 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Bell, ChevronRight, LifeBuoy, LogOut, Pencil, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@tsumi/ui/components/button";
+import { ChangePasswordSheet } from "@tsumi/ui/components/change-password-sheet";
 import {
   Drawer,
   DrawerContent,
@@ -16,10 +16,12 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from "@tsumi/ui/components/drawer";
+import { Bell, ChevronRight, Headset, LogOut, Pencil, Trash, Wallet } from "@tsumi/ui/components/icons";
 import { Input } from "@tsumi/ui/components/input";
 import { Label } from "@tsumi/ui/components/label";
 import { AppHeader } from "@tsumi/ui/components/mobile-shell";
 import { useSession } from "@tsumi/ui/components/session-gate";
+import { SiteLink } from "@tsumi/ui/components/site-link";
 import { ApiError } from "@tsumi/ui/lib/api";
 import type { SessionUser } from "@tsumi/ui/lib/types";
 
@@ -75,7 +77,6 @@ function EditProfileSheet({ user }: { user: SessionUser }) {
               <Input
                 id={key}
                 type={type}
-                className="h-12 rounded-xl"
                 value={form[key]}
                 onChange={(e) => setForm({ ...form, [key]: e.target.value })}
               />
@@ -101,7 +102,7 @@ export default function ProfilePage() {
   const links = [
     { href: "/wallet", label: "Wallet", Icon: Wallet },
     { href: "/notifications", label: "Notifications", Icon: Bell },
-    { href: "mailto:support@tsumi.app", label: "Help and support", Icon: LifeBuoy },
+    { href: "mailto:support@tsumi.app", label: "Help and support", Icon: Headset },
   ];
 
   return (
@@ -126,11 +127,17 @@ export default function ProfilePage() {
         <section className="divide-y rounded-3xl border bg-card shadow-sm">
           {links.map(({ href, label, Icon }) => (
             <Link key={href} href={href} className="flex items-center gap-3 px-5 py-4">
-              <Icon className="h-5 w-5 text-muted-foreground" aria-hidden />
+              <Icon className="h-5 w-5" aria-hidden />
               <span className="flex-1">{label}</span>
               <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden />
             </Link>
           ))}
+          <ChangePasswordSheet client={client} />
+          <Link href="/delete-account" className="flex items-center gap-3 px-5 py-4">
+            <Trash className="h-5 w-5" aria-hidden />
+            <span className="flex-1">Delete account</span>
+            <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden />
+          </Link>
         </section>
 
         <Button
@@ -145,6 +152,9 @@ export default function ProfilePage() {
         >
           <LogOut /> Sign out
         </Button>
+        <p className="pb-2 text-center text-sm text-muted-foreground">
+          <SiteLink page="terms">Terms</SiteLink> and <SiteLink page="privacy">Privacy policy</SiteLink>
+        </p>
       </div>
     </>
   );

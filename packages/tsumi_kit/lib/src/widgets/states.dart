@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../theme/icons.dart';
 import '../theme/tokens.dart';
 import 'buttons.dart';
 import 'sheets.dart';
@@ -42,7 +43,7 @@ class ErrorView extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.error_outline, color: c.destructive),
+          Icon(TsumiIcons.error, color: c.destructive),
           const SizedBox(height: 8),
           Text(errorMessage(error), textAlign: TextAlign.center),
           if (onRetry != null) ...[
@@ -56,7 +57,7 @@ class ErrorView extends StatelessWidget {
 }
 
 class EmptyView extends StatelessWidget {
-  const EmptyView({super.key, required this.title, this.hint, this.action, this.icon = Icons.inbox_outlined});
+  const EmptyView({super.key, required this.title, this.hint, this.action, this.icon = TsumiIcons.empty});
 
   final String title;
   final String? hint;

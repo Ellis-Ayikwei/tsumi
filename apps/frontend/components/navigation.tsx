@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Home, Wallet, History, Bell, User as UserIcon, ChevronDown, Users, Package, Shield, Moon, Sun } from "lucide-react";
+import { Home, Wallet, History, Bell, User as UserIcon, ChevronDown, Users, Package, Shield, Moon, Sun } from "@tsumi/ui/components/icons";
 import { useState, useEffect } from "react";
 import { useTheme } from "next-themes";
+import { Logo } from "@tsumi/ui/components/logo";
 
 interface NavigationProps {
   currentPage?: string;
@@ -71,8 +72,8 @@ export function Navigation({ currentPage, userName = "User", currentRole = "cust
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
             <Link href="/">
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-white hover:opacity-80 transition-opacity">
-                Tsumi
+              <h1 className="flex items-center text-gray-900 dark:text-white hover:opacity-80 transition-opacity">
+                <Logo className="h-5 w-auto" />
               </h1>
             </Link>
 

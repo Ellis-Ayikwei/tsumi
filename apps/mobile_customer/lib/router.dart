@@ -27,10 +27,10 @@ class _Shell extends ConsumerWidget {
       child: TsumiShell(
         navigationShell: navigationShell,
         items: [
-          const NavItem('Home', Icons.home_rounded),
-          NavItem('Errands', Icons.checklist_rounded, badge: ref.watch(toConfirmCountProvider).valueOrNull ?? 0),
-          const NavItem('Wallet', Icons.account_balance_wallet_rounded),
-          const NavItem('Profile', Icons.person_rounded),
+          const NavItem('Home', TsumiIcons.home),
+          NavItem('Errands', TsumiIcons.errands, badge: ref.watch(toConfirmCountProvider).valueOrNull ?? 0),
+          const NavItem('Wallet', TsumiIcons.wallet),
+          const NavItem('Profile', TsumiIcons.person),
         ],
       ),
     );
@@ -71,5 +71,6 @@ GoRouter buildRouter(SessionController session) => GoRouter(
         // Full-screen routes above the tab bar.
         GoRoute(path: '/errands/:id', builder: (_, state) => ErrandDetailScreen(id: state.pathParameters['id']!)),
         GoRoute(path: '/notifications', builder: (_, __) => const NotificationsScreen(errandPath: '/errands')),
+        GoRoute(path: '/delete-account', builder: (_, __) => const DeleteAccountScreen(errandPath: '/errands')),
       ],
     );

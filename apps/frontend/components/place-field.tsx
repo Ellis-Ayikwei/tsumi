@@ -1,6 +1,6 @@
 "use client";
 
-import { Crosshair, Loader2, Map as MapIcon } from "lucide-react";
+import { Crosshair, Loader2, Map as MapIcon } from "@tsumi/ui/components/icons";
 import { useEffect, useRef, useState } from "react";
 
 import {

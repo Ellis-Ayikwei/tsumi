@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import Link from "next/link";
+import { Logo } from "@tsumi/ui/components/logo";
 import { Calendar, Clock, ArrowRight, TrendingUp, BookOpen } from "lucide-react";
 
 export default function BlogPage() {
@@ -77,7 +78,7 @@ export default function BlogPage() {
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <Link href="/">
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Tsumi</h1>
+              <Logo className="h-5 w-auto text-gray-900 dark:text-white" />
             </Link>
             <Link
               href="/"
@@ -99,9 +100,9 @@ export default function BlogPage() {
                 Tsumi Blog
               </span>
             </div>
-            <h2 className="text-4xl md:text-6xl font-bold text-gray-900 dark:text-white mb-4">
+            <h1 className="text-4xl md:text-6xl font-bold text-gray-900 dark:text-white mb-4">
               News & Stories
-            </h2>
+            </h1>
             <p className="text-xl text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
               Updates, guides, and stories from the Tsumi community
             </p>

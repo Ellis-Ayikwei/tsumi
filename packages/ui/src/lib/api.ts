@@ -9,7 +9,7 @@ export class ApiError extends Error {
     public code: string,
     message: string,
     public details: { field: string; issue: string }[] = [],
-    public meta: Record<string, number | string> = {}
+    public meta: Record<string, number | string | boolean> = {}
   ) {
     super(message);
   }
@@ -34,7 +34,7 @@ async function toApiError(res: Response): Promise<ApiError> {
   return new ApiError(res.status, "api_error", `Request failed (${res.status}). Try again.`);
 }
 
-const NETWORK_ERROR = () =>
+export const networkError = () =>
   new ApiError(0, "network_error", "You seem to be offline. Check your connection and try again.");
 
 export function qs(params: Record<string, string | number | undefined | null>): string {
@@ -74,24 +74,47 @@ export function createApiClient({ baseUrl, storagePrefix }: { baseUrl: string; s
 
   // One in-flight refresh shared by every request that hit a 401 at the same time.
   let refreshing: Promise<boolean> | null = null;
+  /**
+   * True when a usable token is stored, false when there is no refresh token or
+   * the server rejected it. Throws an ApiError when the outcome is unknown
+   * (offline, timeout, 429, 5xx, unreadable body): the session survives those.
+   */
   const refreshAccessToken = (): Promise<boolean> => {
     const refresh = tokens.refresh();
     if (!refresh) return Promise.resolve(false);
-    refreshing ??= fetch(`${API_BASE}/auth/refresh_token/`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ refresh }),
-    })
-      .then(async (res) => {
-        if (!res.ok) return false;
-        const data = (await res.json()) as { access: string; refresh?: string };
+    // The stored token changes under us on sign out, or when another tab rotates
+    // it (the old one is then blacklisted). Never overwrite or clear that.
+    const changed = () => tokens.refresh() !== refresh;
+    const run = async (): Promise<boolean> => {
+      if (changed()) return tokens.refresh() !== null;
+      try {
+        const res = await fetch(`${API_BASE}/auth/refresh_token/`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ refresh }),
+          signal: AbortSignal.timeout(20_000),
+        });
+        if (changed()) return tokens.refresh() !== null;
+        if (res.status === 400 || res.status === 401) return false;
+        if (!res.ok) throw await toApiError(res);
+        const data = (await res.json().catch(() => null)) as { access?: unknown; refresh?: string } | null;
+        if (typeof data?.access !== "string") {
+          throw new ApiError(res.status, "api_error", `Request failed (${res.status}). Try again.`);
+        }
+        if (changed()) return tokens.refresh() !== null;
         tokens.set(data.access, data.refresh);
         return true;
-      })
-      .catch(() => false)
-      .finally(() => {
-        refreshing = null;
-      });
+      } catch (err) {
+        if (changed()) return tokens.refresh() !== null;
+        throw err instanceof ApiError ? err : networkError();
+      }
+    };
+    // The lock makes tabs take turns, so two of them never send the same token.
+    refreshing ??= Promise.resolve(
+      typeof navigator !== "undefined" && navigator.locks ? navigator.locks.request(REFRESH_KEY, run) : run()
+    ).finally(() => {
+      refreshing = null;
+    });
     return refreshing;
   };
 
@@ -103,17 +126,26 @@ export function createApiClient({ baseUrl, storagePrefix }: { baseUrl: string; s
     try {
       res = await fetch(`${API_BASE}${path}`, { ...init, headers });
     } catch {
-      throw NETWORK_ERROR();
+      throw networkError();
     }
-    if (res.status === 401 && retry && (await refreshAccessToken())) return send(path, init, false);
-    if (res.status === 401) tokens.clear();
+    if (res.status === 401 && retry) {
+      // A newer access token may already be stored by a refresh that finished first.
+      const current = tokens.access();
+      if ((current && current !== access) || (await refreshAccessToken())) return send(path, init, false);
+    }
+    if (res.status === 401 && tokens.access() === access) tokens.clear();
     if (!res.ok) throw await toApiError(res);
     return res;
   }
 
-  async function api<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
+  /** `keepalive` lets the request finish after the page is closed. */
+  async function api<T>(
+    path: string,
+    options: { method?: string; body?: unknown; keepalive?: boolean } = {}
+  ): Promise<T> {
     const res = await send(path, {
       method: options.method ?? "GET",
+      keepalive: options.keepalive,
       headers: options.body !== undefined ? { "Content-Type": "application/json" } : undefined,
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
     });
@@ -134,7 +166,7 @@ export function createApiClient({ baseUrl, storagePrefix }: { baseUrl: string; s
         body: JSON.stringify(body),
       });
     } catch {
-      throw NETWORK_ERROR();
+      throw networkError();
     }
     if (!res.ok) throw await toApiError(res);
     const data = (await res.json()) as { access: string; refresh: string; user: SessionUser };
@@ -142,11 +174,32 @@ export function createApiClient({ baseUrl, storagePrefix }: { baseUrl: string; s
     return data.user;
   }
 
+  /** Signed-out request with an empty reply. */
+  async function anonymous(path: string, body: unknown): Promise<void> {
+    let res: Response;
+    try {
+      res = await fetch(`${API_BASE}${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    } catch {
+      throw networkError();
+    }
+    if (!res.ok) throw await toApiError(res);
+  }
+
   return {
     api,
     apiForm,
     tokens,
-    login: (email: string, password: string) => authenticate("/auth/login/", { email, password }),
+    refresh: refreshAccessToken,
+    requestPasswordReset: (email: string) => anonymous("/auth/password-reset/", { email }),
+    resetPassword: (uid: string, token: string, new_password: string) =>
+      anonymous("/auth/password-reset/confirm/", { uid, token, new_password }),
+    /** `restore` keeps an account that is being deleted. Without it that fails with `can_keep` in the meta. */
+    login: (email: string, password: string, restore = false) =>
+      authenticate("/auth/login/", { email, password, restore }),
     register: (payload: RegisterPayload) => authenticate("/auth/register/", payload),
     async logout() {
       const refresh = tokens.refresh();

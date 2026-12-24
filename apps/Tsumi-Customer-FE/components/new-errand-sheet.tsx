@@ -1,7 +1,6 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ChevronRight, MapPin, ShieldCheck } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -16,24 +15,41 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@tsumi/ui/components/drawer";
+import {
+  ArrowLeft,
+  ChevronDown,
+  ChevronRight,
+  ChevronUp,
+  Clock,
+  Plus,
+  ShieldCheck,
+  X,
+} from "@tsumi/ui/components/icons";
 import { Input } from "@tsumi/ui/components/input";
 import { Label } from "@tsumi/ui/components/label";
 import { LocationPicker } from "@tsumi/ui/components/location-picker";
+import { StopMarker } from "@tsumi/ui/components/stop-marker";
 import { Textarea } from "@tsumi/ui/components/textarea";
 import { ApiError } from "@tsumi/ui/lib/api";
-import type { Place } from "@tsumi/ui/lib/maps";
 import { formatGhs, parseGhsToPesewas } from "@tsumi/ui/lib/money";
-import type { Errand, ErrandType } from "@tsumi/ui/lib/types";
+import type { Errand, ErrandType, WalletSummary } from "@tsumi/ui/lib/types";
 import { cn } from "@tsumi/ui/lib/utils";
 
 import { api } from "@/lib/client";
-import { type ErrandDraft, drafts, newDraft, SUGGESTED_PRICE_PESEWAS } from "@/lib/draft";
+import {
+  type DraftStop,
+  type ErrandDraft,
+  drafts,
+  MAX_STOPS,
+  newDraft,
+  newStop,
+  SUGGESTED_PRICE_PESEWAS,
+} from "@/lib/draft";
 
 import { ERRAND_TYPES } from "./errand-meta";
 import { TopUpSheet } from "./topup-sheet";
 
 const STEPS = ["What", "Where", "Price"] as const;
-const MIN_TOPUP_PESEWAS = 500;
 
 const TITLE_PLACEHOLDER: Record<ErrandType, string> = {
   delivery: "Deliver a parcel to my sister",
@@ -71,7 +87,10 @@ export function NewErrandSheet({
   const [shortfall, setShortfall] = useState<number | null>(null);
   const [topUpOpen, setTopUpOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [picking, setPicking] = useState<"pickup" | "dropoff" | null>(null);
+  const [picking, setPicking] = useState<string | null>(null); // stop id
+  const [stopError, setStopError] = useState<{ id: string; text: string } | null>(null);
+  const [noteOpen, setNoteOpen] = useState<string[]>([]);
+  const wallet = useQuery({ queryKey: ["wallet"], queryFn: () => api<WalletSummary>("/wallet/"), enabled: open });
 
   useEffect(() => {
     if (!open) return;
@@ -83,6 +102,7 @@ export function NewErrandSheet({
       setStep(0);
     }
     setError(null);
+    setStopError(null);
     setShortfall(null);
   }, [open, initialType]);
 
@@ -93,18 +113,43 @@ export function NewErrandSheet({
   if (!draft) return null;
   const update = (patch: Partial<ErrandDraft>) => setDraft({ ...draft, ...patch });
   const pricePesewas = parseGhsToPesewas(draft.price);
+  const filled = draft.stops.filter((st) => st.place?.address.trim());
+  // One pickup then one drop-off is the simple two-row view.
+  const simple = draft.stops.length === 2 && draft.stops[0].kind === "pickup" && draft.stops[1].kind === "dropoff";
+  const pickingStop = draft.stops.find((st) => st.id === picking);
+  const paused = wallet.data?.errands_paused;
+  const setStops = (stops: DraftStop[]) => {
+    setStopError(null);
+    setError(null);
+    update({ stops });
+  };
+  const editStop = (id: string, patch: Partial<DraftStop>) =>
+    setStops(draft.stops.map((st) => (st.id === id ? { ...st, ...patch } : st)));
+  const moveStop = (index: number, by: -1 | 1) => {
+    const stops = [...draft.stops];
+    [stops[index], stops[index + by]] = [stops[index + by], stops[index]];
+    setStops(stops);
+  };
 
   const stepValid = [
     draft.title.trim().length >= 3,
-    Boolean(draft.pickup || draft.dropoff),
+    filled.length > 0,
     Boolean(pricePesewas && pricePesewas > 0),
   ][step];
 
   async function post() {
     if (!draft || !pricePesewas) return;
-    setBusy(true);
     setError(null);
+    setStopError(null);
     setShortfall(null);
+    // Untouched stops are dropped; a note without an address would be lost, so ask for one.
+    const orphan = draft.stops.find((st) => st.note.trim() && !st.place?.address.trim());
+    if (orphan) {
+      setStopError({ id: orphan.id, text: "Add an address for this stop, or remove its note." });
+      setStep(1);
+      return;
+    }
+    setBusy(true);
     try {
       const errand = await api<Errand>("/errands/", {
         method: "POST",
@@ -113,16 +158,17 @@ export function NewErrandSheet({
           errand_type: draft.errandType,
           title: draft.title.trim(),
           description: draft.description.trim(),
-          pickup_address: draft.pickup?.address ?? "",
-          pickup_lat: draft.pickup?.coords?.lat.toFixed(6) ?? null,
-          pickup_lng: draft.pickup?.coords?.lng.toFixed(6) ?? null,
-          dropoff_address: draft.dropoff?.address ?? "",
-          dropoff_lat: draft.dropoff?.coords?.lat.toFixed(6) ?? null,
-          dropoff_lng: draft.dropoff?.coords?.lng.toFixed(6) ?? null,
+          stops: filled.map((st) => ({
+            kind: st.kind,
+            address: st.place?.address.trim(),
+            lat: st.place?.coords?.lat.toFixed(6) ?? null,
+            lng: st.place?.coords?.lng.toFixed(6) ?? null,
+            note: st.note.trim(),
+          })),
           price_pesewas: pricePesewas,
         },
       });
-      drafts.rememberDropoff(draft.dropoff);
+      drafts.rememberDropoff(filled.findLast((st) => st.kind === "dropoff")?.place ?? null);
       drafts.clear();
       queryClient.invalidateQueries({ queryKey: ["errands"] });
       queryClient.invalidateQueries({ queryKey: ["wallet"] });
@@ -131,12 +177,17 @@ export function NewErrandSheet({
       router.push(`/errands/${errand.id}`);
     } catch (err) {
       if (err instanceof ApiError && err.code === "insufficient_funds") {
-        setShortfall(Math.max(Number(err.meta.shortfall_pesewas), MIN_TOPUP_PESEWAS));
+        // The top up covers what is missing, and is never less than the smallest one allowed.
+        setShortfall(Math.max(Number(err.meta.shortfall_pesewas), wallet.data?.min_deposit_pesewas ?? 0));
       }
       const field = err instanceof ApiError ? err.details[0]?.field : undefined;
       if (field === "price_pesewas") setStep(2);
-      if (field?.startsWith("pickup_") || field?.startsWith("dropoff_")) setStep(1);
-      setError(err instanceof ApiError ? err.message : "Could not post the errand. Try again.");
+      if (field?.startsWith("stops")) setStep(1);
+      // "stops.2.lat" is the third stop that was sent: show the issue on that stop.
+      const onStop = /^stops\.(\d+)\./.exec(field ?? "");
+      const stop = onStop ? filled[Number(onStop[1])] : undefined;
+      if (stop && err instanceof ApiError) setStopError({ id: stop.id, text: err.details[0].issue });
+      else setError(err instanceof ApiError ? err.message : "Could not post the errand. Try again.");
     } finally {
       setBusy(false);
     }
@@ -159,7 +210,7 @@ export function NewErrandSheet({
                 </button>
               )}
               <DrawerTitle>
-                {step === 0 ? "What do you need?" : step === 1 ? "Where to?" : "Set your price"}
+                {step === 0 ? "What do you need?" : step === 1 ? "Where should we go?" : "Set your price"}
               </DrawerTitle>
             </div>
             <DrawerDescription>
@@ -173,6 +224,12 @@ export function NewErrandSheet({
           </DrawerHeader>
 
           <div className="space-y-4 px-5 py-3">
+            {paused && (
+              <p role="status" className="flex gap-3 rounded-2xl bg-muted p-4 text-sm">
+                <Clock className="h-5 w-5 shrink-0" aria-hidden />
+                {paused}
+              </p>
+            )}
             {step === 0 && (
               <>
                 <ChoiceChips
@@ -196,7 +253,6 @@ export function NewErrandSheet({
                   <Label htmlFor="errand-title">Short title</Label>
                   <Input
                     id="errand-title"
-                    className="h-12 rounded-xl"
                     placeholder={TITLE_PLACEHOLDER[draft.errandType]}
                     value={draft.title}
                     onChange={(e) => update({ title: e.target.value })}
@@ -222,7 +278,6 @@ export function NewErrandSheet({
                   <Label htmlFor="errand-notes">Details for your runner (optional)</Label>
                   <Textarea
                     id="errand-notes"
-                    className="min-h-24 rounded-xl"
                     placeholder="Item list, who to ask for, gate colour..."
                     value={draft.description}
                     onChange={(e) => update({ description: e.target.value })}
@@ -232,45 +287,151 @@ export function NewErrandSheet({
             )}
 
             {step === 1 && (
-              <div className="divide-y overflow-hidden rounded-2xl border">
-                {(["pickup", "dropoff"] as const).map((stop) => {
-                  const place: Place | null = draft[stop];
-                  const optional = stop === "pickup" && draft.errandType !== "delivery" && draft.errandType !== "pickup";
-                  return (
-                    <div key={stop} className="flex items-center">
-                      <button
-                        type="button"
-                        onClick={() => setPicking(stop)}
-                        className="flex min-w-0 flex-1 items-center gap-3 p-4 text-left hover:bg-accent"
-                      >
-                        <MapPin
-                          className={cn("h-5 w-5 shrink-0", stop === "pickup" ? "text-muted-foreground" : "text-brand")}
-                          aria-hidden
-                        />
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-xs text-muted-foreground">
-                            {stop === "pickup" ? "Pickup" : "Drop-off"} {optional && "(optional)"}
-                          </span>
-                          <span className={cn("block truncate text-sm", !place && "text-muted-foreground")}>
-                            {place?.address ?? (stop === "pickup" ? "Where should the runner start?" : "Where should it end up?")}
-                          </span>
-                        </span>
-                        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-                      </button>
-                      {place && (
-                        <button
-                          type="button"
-                          aria-label={`Clear ${stop === "pickup" ? "pickup" : "drop-off"}`}
-                          onClick={() => update(stop === "pickup" ? { pickup: null } : { dropoff: null })}
-                          className="mr-2 rounded-full px-2 py-1 text-xs text-muted-foreground hover:bg-accent"
-                        >
-                          Clear
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
+              <>
+                <ol className="overflow-hidden rounded-lg bg-muted" aria-label="Stops, in order">
+                  {draft.stops.map((stop, i) => {
+                    const kindLabel = stop.kind === "pickup" ? "Pickup" : "Drop-off";
+                    const optional =
+                      simple && stop.kind === "pickup" && draft.errandType !== "delivery" && draft.errandType !== "pickup";
+                    const showNote = Boolean(stop.note) || noteOpen.includes(stop.id);
+                    return (
+                      <li key={stop.id} className="flex pl-4">
+                        <StopMarker kind={stop.kind} center={32} first={i === 0} last={i === draft.stops.length - 1} />
+                        <div className={cn("min-w-0 flex-1", i > 0 && "border-t border-foreground/10")}>
+                          <div className="flex items-center">
+                            <button
+                              type="button"
+                              onClick={() => setPicking(stop.id)}
+                              className="flex min-w-0 flex-1 items-center gap-3 px-4 pb-1 pt-3 text-left"
+                            >
+                              <span className="min-w-0 flex-1">
+                                <span className="block text-xs text-muted-foreground">
+                                  {simple ? kindLabel : `Stop ${i + 1}: ${kindLabel}`} {optional && "(optional)"}
+                                </span>
+                                <span className={cn("block truncate text-base font-medium", !stop.place && "font-normal text-muted-foreground")}>
+                                  {stop.place?.address ??
+                                    (stop.kind === "pickup" ? "Where should the runner start?" : "Where should it end up?")}
+                                </span>
+                              </span>
+                              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                            </button>
+                            {simple && stop.place && (
+                              <button
+                                type="button"
+                                aria-label={`Clear ${kindLabel.toLowerCase()}`}
+                                onClick={() => editStop(stop.id, { place: null })}
+                                className="mr-2 flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/10"
+                              >
+                                <X className="h-4 w-4" />
+                              </button>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-x-2 pb-1 pl-4 pr-2">
+                            {!simple && (
+                              <div role="radiogroup" aria-label={`Stop ${i + 1} type`} className="flex shrink-0 rounded-full bg-foreground/10 p-0.5">
+                                {(["pickup", "dropoff"] as const).map((kind) => (
+                                  <button
+                                    key={kind}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={stop.kind === kind}
+                                    onClick={() => editStop(stop.id, { kind })}
+                                    className={cn(
+                                      "rounded-full px-2.5 py-1 text-xs font-medium",
+                                      stop.kind === kind ? "bg-background shadow-sm" : "text-muted-foreground"
+                                    )}
+                                  >
+                                    {kind === "pickup" ? "Pickup" : "Drop-off"}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                            {!showNote && (
+                              <button
+                                type="button"
+                                aria-label={`Add a note for stop ${i + 1}`}
+                                onClick={() => setNoteOpen([...noteOpen, stop.id])}
+                                className="h-9 shrink-0 text-xs text-muted-foreground underline-offset-4 hover:underline"
+                              >
+                                Add note
+                              </button>
+                            )}
+                            {!simple && (
+                              <div className="ml-auto flex items-center">
+                                {draft.stops.length > 2 && (
+                                  <>
+                                    <button
+                                      type="button"
+                                      aria-label={`Move stop ${i + 1} up`}
+                                      disabled={i === 0}
+                                      onClick={() => moveStop(i, -1)}
+                                      className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-foreground/10 disabled:opacity-30"
+                                    >
+                                      <ChevronUp className="h-4 w-4" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      aria-label={`Move stop ${i + 1} down`}
+                                      disabled={i === draft.stops.length - 1}
+                                      onClick={() => moveStop(i, 1)}
+                                      className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-foreground/10 disabled:opacity-30"
+                                    >
+                                      <ChevronDown className="h-4 w-4" />
+                                    </button>
+                                  </>
+                                )}
+                                <button
+                                  type="button"
+                                  aria-label={`Remove stop ${i + 1}`}
+                                  disabled={draft.stops.length === 1}
+                                  onClick={() => setStops(draft.stops.filter((st) => st.id !== stop.id))}
+                                  className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/10 disabled:opacity-30"
+                                >
+                                  <X className="h-4 w-4" />
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                          {showNote && (
+                            <div className="pb-3 pl-4 pr-3">
+                              <Input
+                                aria-label={`Note for stop ${i + 1}`}
+                                className="bg-background"
+                                maxLength={255}
+                                autoFocus={!stop.note}
+                                placeholder="Who to ask for, gate colour..."
+                                value={stop.note}
+                                onChange={(e) => {
+                                  // Keep the field open while the customer clears and retypes.
+                                  if (!noteOpen.includes(stop.id)) setNoteOpen([...noteOpen, stop.id]);
+                                  editStop(stop.id, { note: e.target.value });
+                                }}
+                              />
+                            </div>
+                          )}
+                          {stopError?.id === stop.id && (
+                            <p role="alert" className="px-4 pb-3 text-sm text-destructive">
+                              {stopError.text}
+                            </p>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ol>
+                {draft.stops.length < MAX_STOPS && (
+                  <Button
+                    variant="outline"
+                    className="w-full rounded-xl border-dashed"
+                    // A new stop goes before the final destination, like adding a stop on the way.
+                    onClick={() =>
+                      setStops([...draft.stops.slice(0, -1), newStop("dropoff"), ...draft.stops.slice(-1)])
+                    }
+                  >
+                    <Plus /> Add a stop
+                  </Button>
+                )}
+              </>
             )}
 
             {step === 2 && (
@@ -290,10 +451,18 @@ export function NewErrandSheet({
                   </p>
                 </div>
                 <div className="rounded-2xl border p-4 text-sm">
-                  <p className="font-medium">{draft.title}</p>
-                  <p className="text-muted-foreground">
-                    {[draft.pickup?.address, draft.dropoff?.address].filter(Boolean).join(" to ")}
-                  </p>
+                  <p className="break-words font-medium">{draft.title}</p>
+                  <ol className="mt-1 space-y-1">
+                    {filled.map((stop, i) => (
+                      <li key={stop.id} className="break-words">
+                        <span className="text-muted-foreground">
+                          {i + 1}. {stop.kind === "pickup" ? "Pickup" : "Drop-off"}:{" "}
+                        </span>
+                        {stop.place?.address}
+                        {stop.note && <span className="block text-xs text-muted-foreground">{stop.note}</span>}
+                      </li>
+                    ))}
+                  </ol>
                 </div>
               </>
             )}
@@ -312,11 +481,11 @@ export function NewErrandSheet({
 
           <DrawerFooter>
             {step < STEPS.length - 1 ? (
-              <Button size="xl" disabled={!stepValid} onClick={() => setStep(step + 1)}>
+              <Button size="xl" disabled={!stepValid || Boolean(paused)} onClick={() => setStep(step + 1)}>
                 Continue
               </Button>
             ) : (
-              <Button size="xl" disabled={!stepValid || busy} onClick={post}>
+              <Button size="xl" disabled={!stepValid || busy || Boolean(paused)} onClick={post}>
                 {busy ? "Posting..." : pricePesewas ? `Post errand for ${formatGhs(pricePesewas)}` : "Post errand"}
               </Button>
             )}
@@ -326,10 +495,10 @@ export function NewErrandSheet({
       <LocationPicker
         open={picking !== null}
         onOpenChange={(next) => !next && setPicking(null)}
-        title={picking === "pickup" ? "Pickup location" : "Drop-off location"}
-        confirmLabel={picking === "pickup" ? "Set pickup here" : "Set drop-off here"}
-        value={picking === "pickup" ? draft.pickup : draft.dropoff}
-        onPick={(place) => update(picking === "pickup" ? { pickup: place } : { dropoff: place })}
+        title={pickingStop?.kind === "pickup" ? "Pickup location" : "Drop-off location"}
+        confirmLabel={pickingStop?.kind === "pickup" ? "Set pickup here" : "Set drop-off here"}
+        value={pickingStop?.place ?? null}
+        onPick={(place) => picking && editStop(picking, { place })}
       />
       {shortfall !== null && (
         <TopUpSheet

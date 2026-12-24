@@ -1,7 +1,6 @@
-import { AlertCircle, Inbox } from "lucide-react";
-
 import { ApiError } from "../lib/api";
 import { Button } from "./button";
+import { AlertCircle, Inbox } from "./icons";
 import { Skeleton } from "./skeleton";
 
 export function LoadingList({ rows = 3 }: { rows?: number }) {

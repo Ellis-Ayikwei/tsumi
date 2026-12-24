@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import Link from "next/link";
 import { useState } from "react";
 import {
   Settings,
@@ -501,10 +502,13 @@ export default function AgentSettingsPage() {
                   <div className="border-t border-gray-200 dark:border-gray-800 pt-6">
                     <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-4">Danger Zone</h3>
                     <div className="space-y-3">
-                      <button className="w-full px-4 py-3 bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-800 rounded-lg hover:bg-red-100 dark:hover:bg-red-950/50 transition-colors flex items-center justify-center gap-2">
+                      <Link
+                        href="/delete-account"
+                        className="w-full px-4 py-3 bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-800 rounded-lg hover:bg-red-100 dark:hover:bg-red-950/50 transition-colors flex items-center justify-center gap-2"
+                      >
                         <Trash2 className="w-4 h-4" />
                         Delete Account
-                      </button>
+                      </Link>
                     </div>
                   </div>
                 </div>

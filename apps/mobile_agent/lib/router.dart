@@ -25,10 +25,10 @@ class _Shell extends ConsumerWidget {
       child: TsumiShell(
         navigationShell: navigationShell,
         items: [
-          const NavItem('Jobs', Icons.work_rounded),
-          NavItem('Active', Icons.route_rounded, badge: active),
-          const NavItem('Earnings', Icons.account_balance_wallet_rounded),
-          const NavItem('Profile', Icons.person_rounded),
+          const NavItem('Jobs', TsumiIcons.jobs),
+          NavItem('Active', TsumiIcons.route, badge: active),
+          const NavItem('Earnings', TsumiIcons.wallet),
+          const NavItem('Profile', TsumiIcons.person),
         ],
       ),
     );
@@ -70,5 +70,6 @@ GoRouter buildRouter(SessionController session) => GoRouter(
         GoRoute(path: '/jobs/:id', builder: (_, state) => JobDetailScreen(id: state.pathParameters['id']!)),
         GoRoute(path: '/verify', builder: (_, __) => const VerifyScreen()),
         GoRoute(path: '/notifications', builder: (_, __) => const NotificationsScreen(errandPath: '/jobs')),
+        GoRoute(path: '/delete-account', builder: (_, __) => const DeleteAccountScreen(errandPath: '/jobs')),
       ],
     );

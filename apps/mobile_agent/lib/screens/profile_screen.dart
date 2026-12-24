@@ -73,7 +73,7 @@ class ProfileScreen extends ConsumerWidget {
                 child: Row(
                   children: [
                     stat('${me?.stats.completedErrands ?? '-'}', 'Jobs done'),
-                    stat(formatRating(me?.stats.avgRatingCenti), '${me?.stats.ratingsCount ?? 0} ratings', icon: Icons.star_rounded),
+                    stat(formatRating(me?.stats.avgRatingCenti), '${me?.stats.ratingsCount ?? 0} ratings', icon: TsumiIcons.star),
                     stat(me == null ? '-' : humanize(me.vehicleType), 'Vehicle'),
                   ],
                 ),
@@ -93,7 +93,7 @@ class ProfileScreen extends ConsumerWidget {
                 Tooltip(
                   message: b.description,
                   child: Chip(
-                    avatar: Icon(Icons.verified_rounded, color: c.brand, size: 18),
+                    avatar: Icon(TsumiIcons.verified, color: c.brand, size: 18),
                     label: Text(b.name),
                     shape: StadiumBorder(side: BorderSide(color: c.border)),
                     backgroundColor: c.card,
@@ -106,38 +106,52 @@ class ProfileScreen extends ConsumerWidget {
           child: Column(
             children: [
               ListTile(
-                leading: const Icon(Icons.shield_outlined),
+                leading: const Icon(TsumiIcons.shieldAlert),
                 title: const Text('Identity verification'),
-                trailing: const Icon(Icons.chevron_right_rounded),
+                trailing: const Icon(TsumiIcons.chevron, size: 18),
                 onTap: () => context.push('/verify'),
               ),
               const Divider(height: 1),
               ListTile(
-                leading: const Icon(Icons.account_balance_wallet_outlined),
+                leading: const Icon(TsumiIcons.wallet),
                 title: const Text('Earnings and withdrawals'),
-                trailing: const Icon(Icons.chevron_right_rounded),
+                trailing: const Icon(TsumiIcons.chevron, size: 18),
                 onTap: () => context.go('/earnings'),
               ),
               const Divider(height: 1),
               ListTile(
-                leading: const Icon(Icons.notifications_none_rounded),
+                leading: const Icon(TsumiIcons.bell),
                 title: const Text('Notifications'),
-                trailing: const Icon(Icons.chevron_right_rounded),
+                trailing: const Icon(TsumiIcons.chevron, size: 18),
                 onTap: () => context.push('/notifications'),
               ),
               const Divider(height: 1),
               ListTile(
-                leading: const Icon(Icons.support_agent_rounded),
+                leading: const Icon(TsumiIcons.lock),
+                title: const Text('Change password'),
+                trailing: const Icon(TsumiIcons.chevron, size: 18),
+                onTap: () => showChangePasswordSheet(context, api: ref.read(apiProvider)),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(TsumiIcons.support),
                 title: const Text('Runner support'),
-                trailing: const Icon(Icons.chevron_right_rounded),
+                trailing: const Icon(TsumiIcons.chevron, size: 18),
                 onTap: () => openEmail('agents@tsumi.app'),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(TsumiIcons.trash),
+                title: const Text('Delete account'),
+                trailing: const Icon(TsumiIcons.chevron, size: 18),
+                onTap: () => context.push('/delete-account'),
               ),
             ],
           ),
         ),
         TsumiButton(
           label: 'Sign out',
-          icon: Icons.logout_rounded,
+          icon: TsumiIcons.signOut,
           variant: TsumiButtonVariant.ghost,
           onPressed: () async {
             // Going offline first so no customer is matched with a signed-out agent.
@@ -150,6 +164,10 @@ class ProfileScreen extends ConsumerWidget {
             }
             await ref.read(sessionProvider).logout();
           },
+        ),
+        QuietText(
+          [siteLink('Terms', 'terms'), const TextSpan(text: ' and '), siteLink('Privacy policy', 'privacy')],
+          textAlign: TextAlign.center,
         ),
       ],
     );

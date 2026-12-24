@@ -1,6 +1,6 @@
-from django.conf import settings
 from rest_framework import serializers
 
+from apps.rules.models import current_rules
 from apps.User.validators import normalize_gh_phone
 
 from .models import Deposit, LedgerEntry, Withdrawal
@@ -31,7 +31,8 @@ class DepositCreateSerializer(serializers.Serializer):
     amount_pesewas = serializers.IntegerField()
 
     def validate_amount_pesewas(self, value):
-        low, high = settings.TSUMI_MIN_DEPOSIT_PESEWAS, settings.TSUMI_MAX_DEPOSIT_PESEWAS
+        rules = current_rules()
+        low, high = rules.min_deposit_pesewas, rules.max_deposit_pesewas
         if not low <= value <= high:
             raise serializers.ValidationError(
                 f"Top up between GHS {low / 100:.2f} and GHS {high / 100:.2f}."

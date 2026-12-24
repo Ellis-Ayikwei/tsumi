@@ -8,8 +8,6 @@ import '../draft.dart';
 import '../widgets/errand_types.dart';
 import 'topup_sheet.dart';
 
-const _minTopUpPesewas = 500;
-
 // One tap fills the title for the most common errands of each type.
 const _titleSuggestions = {
   'delivery': ['Deliver a parcel', 'Send documents', 'Deliver food'],
@@ -48,8 +46,12 @@ class _NewErrandBodyState extends ConsumerState<_NewErrandBody> {
   late final ErrandDraft _draft = widget.draft;
   late final _title = TextEditingController(text: _draft.title);
   late final _notes = TextEditingController(text: _draft.description);
-  late final _pickup = TextEditingController(text: _draft.pickupAddress);
-  late final _dropoff = TextEditingController(text: _draft.dropoffAddress);
+  // Controllers and focus per stop id, so typed text follows its stop when the route is reordered.
+  final _stopFields = <String,
+      ({TextEditingController address, TextEditingController note, FocusNode addressFocus, FocusNode noteFocus})>{};
+  final _openNotes = <String>{};
+  String? _stopErrorId;
+  String? _stopError;
   late final _price = TextEditingController(text: _draft.price);
   int _step = 0;
   bool _busy = false;
@@ -59,17 +61,83 @@ class _NewErrandBodyState extends ConsumerState<_NewErrandBody> {
   @override
   void initState() {
     super.initState();
-    for (final c in [_title, _notes, _pickup, _dropoff, _price]) {
+    for (final c in [_title, _notes, _price]) {
       c.addListener(_sync);
     }
+    _draft.stops.forEach(_bindStop);
+  }
+
+  void _bindStop(DraftStop stop) {
+    final address = TextEditingController(text: stop.address);
+    final note = TextEditingController(text: stop.note);
+    void changed() {
+      // Listeners also fire when only the cursor moves; the error stays until the text changes.
+      if (_stopErrorId == stop.id && (stop.address != address.text || stop.note != note.text)) _stopErrorId = null;
+      stop
+        ..address = address.text
+        ..note = note.text;
+      _sync();
+    }
+
+    address.addListener(changed);
+    note.addListener(changed);
+    _stopFields[stop.id] = (address: address, note: note, addressFocus: FocusNode(), noteFocus: FocusNode());
+  }
+
+  void _addStop() {
+    // A new stop goes before the final destination, like adding a stop on the way.
+    final stop = DraftStop(kind: 'dropoff', added: true);
+    _draft.stops.insert(_draft.stops.length - 1, stop);
+    _bindStop(stop);
+    _sync();
+  }
+
+  void _removeStop(DraftStop stop) {
+    _draft.stops.remove(stop);
+    final fields = _stopFields.remove(stop.id)!;
+    // Its fields are still mounted until the next frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      fields.address.dispose();
+      fields.note.dispose();
+      fields.addressFocus.dispose();
+      fields.noteFocus.dispose();
+    });
+    _sync();
+  }
+
+  void _moveStop(int index, int by) {
+    final stop = _draft.stops.removeAt(index);
+    _draft.stops.insert(index + by, stop);
+    _sync();
+  }
+
+  void _continue() {
+    // A note without an address would be dropped with its stop.
+    final orphan = _step == 1
+        ? _draft.stops.where((s) => s.address.trim().isEmpty && s.note.trim().isNotEmpty).firstOrNull
+        : null;
+    if (orphan != null) {
+      _showStopError(orphan, 'Add an address for this stop, or clear its note.');
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() => _step++);
+  }
+
+  void _showStopError(DraftStop stop, String message) {
+    setState(() {
+      _step = 1;
+      _stopErrorId = stop.id;
+      _stopError = message;
+    });
+    // Focusing the field scrolls the sheet to the stop that needs fixing.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _stopFields[stop.id]?.addressFocus.requestFocus());
   }
 
   void _sync() {
     _draft
       ..title = _title.text
       ..description = _notes.text
-      ..pickupAddress = _pickup.text
-      ..dropoffAddress = _dropoff.text
       ..price = _price.text;
     DraftStore.save(_draft);
     setState(() {});
@@ -77,8 +145,14 @@ class _NewErrandBodyState extends ConsumerState<_NewErrandBody> {
 
   @override
   void dispose() {
-    for (final c in [_title, _notes, _pickup, _dropoff, _price]) {
+    for (final c in [_title, _notes, _price]) {
       c.dispose();
+    }
+    for (final fields in _stopFields.values) {
+      fields.address.dispose();
+      fields.note.dispose();
+      fields.addressFocus.dispose();
+      fields.noteFocus.dispose();
     }
     super.dispose();
   }
@@ -87,7 +161,7 @@ class _NewErrandBodyState extends ConsumerState<_NewErrandBody> {
 
   bool get _stepValid => switch (_step) {
         0 => _title.text.trim().length >= 3,
-        1 => _pickup.text.trim().isNotEmpty || _dropoff.text.trim().isNotEmpty,
+        1 => _draft.filledStops.isNotEmpty,
         _ => (_pricePesewas ?? 0) > 0,
       };
 
@@ -104,28 +178,32 @@ class _NewErrandBodyState extends ConsumerState<_NewErrandBody> {
       _busy = true;
       _error = null;
       _shortfall = null;
+      _stopErrorId = null;
     });
+    // The API numbers stops by their position in what was sent.
+    final sent = _draft.filledStops;
     try {
-      final json = await ref.read(apiProvider).post('/errands/', {
-        'client_request_id': _draft.clientRequestId,
-        'errand_type': _draft.errandType,
-        'title': _title.text.trim(),
-        'description': _notes.text.trim(),
-        'pickup_address': _pickup.text.trim(),
-        'dropoff_address': _dropoff.text.trim(),
-        'price_pesewas': _pricePesewas,
-      });
+      final json = await ref.read(apiProvider).post('/errands/', _draft.toRequest());
       final errand = Errand.fromJson(json as Json);
-      await DraftStore.rememberDropoff(_dropoff.text.trim());
+      await DraftStore.rememberDropoff(sent.where((s) => s.kind == 'dropoff').lastOrNull?.address.trim() ?? '');
       await DraftStore.clear();
       invalidateErrandData(ref);
       if (mounted) Navigator.of(context).pop(errand.id);
     } on ApiError catch (e) {
       if (!mounted) return;
+      // "stops.2.address" belongs to the third stop sent: show it on that stop.
+      final onStop = RegExp(r'^stops\.(\d+)\.').firstMatch(e.firstField ?? '');
+      if (onStop != null) {
+        _showStopError(sent[int.parse(onStop[1]!)], e.details.first['issue'] as String);
+        return;
+      }
       setState(() {
         _error = e.message;
+        if (e.firstField == 'stops') _step = 1;
         if (e.code == 'insufficient_funds') {
-          _shortfall = max((e.meta['shortfall_pesewas'] as num?)?.toInt() ?? 0, _minTopUpPesewas);
+          // The top up covers what is missing, and is never less than the smallest one allowed.
+          final missing = (e.meta['shortfall_pesewas'] as num?)?.toInt() ?? 0;
+          _shortfall = max(missing, ref.read(walletProvider).valueOrNull?.minDepositPesewas ?? 0);
         }
         if (e.firstField == 'price_pesewas') _step = 2;
       });
@@ -144,8 +222,10 @@ class _NewErrandBodyState extends ConsumerState<_NewErrandBody> {
 
   @override
   Widget build(BuildContext context) {
+    // Also keeps the wallet loaded for _post, which reads the smallest top up from it.
+    final paused = ref.watch(walletProvider).valueOrNull?.errandsPaused;
     final c = TsumiColors.of(context);
-    const titles = ['What do you need?', 'Where to?', 'Set your price'];
+    const titles = ['What do you need?', 'Where should we go?', 'Set your price'];
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -157,7 +237,7 @@ class _NewErrandBodyState extends ConsumerState<_NewErrandBody> {
               ? null
               : IconButton(
                   tooltip: 'Previous step',
-                  icon: const Icon(Icons.arrow_back_rounded),
+                  icon: const Icon(TsumiIcons.back),
                   onPressed: () => setState(() => _step--),
                 ),
         ),
@@ -178,6 +258,20 @@ class _NewErrandBodyState extends ConsumerState<_NewErrandBody> {
           ],
         ),
         const SizedBox(height: 20),
+        if (paused != null)
+          Container(
+            margin: const EdgeInsets.only(bottom: 16),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(color: c.muted, borderRadius: BorderRadius.circular(16)),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(TsumiIcons.clock, size: 20),
+                const SizedBox(width: 10),
+                Expanded(child: Text(paused)),
+              ],
+            ),
+          ),
         AnimatedSwitcher(
           duration: const Duration(milliseconds: 220),
           child: KeyedSubtree(key: ValueKey(_step), child: _stepBody(c)),
@@ -199,7 +293,7 @@ class _NewErrandBodyState extends ConsumerState<_NewErrandBody> {
                   TsumiButton(
                     small: true,
                     label: 'Top up ${formatGhs(_shortfall!)} and post',
-                    icon: Icons.add_rounded,
+                    icon: TsumiIcons.plus,
                     onPressed: _topUpAndPost,
                   ),
                 ],
@@ -208,12 +302,12 @@ class _NewErrandBodyState extends ConsumerState<_NewErrandBody> {
           ),
         const SizedBox(height: 20),
         if (_step < 2)
-          TsumiButton(label: 'Continue', onPressed: _stepValid ? () => setState(() => _step++) : null)
+          TsumiButton(label: 'Continue', onPressed: _stepValid && paused == null ? _continue : null)
         else
           TsumiButton(
             label: _pricePesewas != null && _pricePesewas! > 0 ? 'Post errand for ${formatGhs(_pricePesewas!)}' : 'Post errand',
             busy: _busy,
-            onPressed: _stepValid ? _post : null,
+            onPressed: _stepValid && paused == null ? _post : null,
           ),
       ],
     );
@@ -231,11 +325,12 @@ class _NewErrandBodyState extends ConsumerState<_NewErrandBody> {
               onChanged: _setType,
             ),
             const SizedBox(height: 16),
-            TextField(
+            TsumiField(
               controller: _title,
               maxLength: 200,
               textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(labelText: 'Short title', hintText: _titleHints[_draft.errandType], counterText: ''),
+              label: 'Short title',
+              hint: _titleHints[_draft.errandType],
             ),
             const SizedBox(height: 8),
             SingleChildScrollView(
@@ -251,40 +346,111 @@ class _NewErrandBodyState extends ConsumerState<_NewErrandBody> {
               ),
             ),
             const SizedBox(height: 12),
-            TextField(
+            TsumiField(
               controller: _notes,
               minLines: 3,
               maxLines: 5,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Details for your runner (optional)',
-                hintText: 'Item list, who to ask for, gate colour...',
-                alignLabelWithHint: true,
-              ),
+              label: 'Details for your runner (optional)',
+              hint: 'Item list, who to ask for, gate colour...',
             ),
           ],
         );
       case 1:
         final pickupNeeded = _draft.errandType == 'delivery' || _draft.errandType == 'pickup';
+        // Two stops look like a plain pickup and drop-off form; more get numbers and route controls.
+        final many = _draft.stops.length > 2;
         return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TextField(
-              controller: _pickup,
-              decoration: InputDecoration(
-                labelText: pickupNeeded ? 'Pickup' : 'Pickup (optional)',
-                hintText: 'e.g. Osu, Oxford Street',
-                prefixIcon: Icon(Icons.trip_origin_rounded, color: c.mutedForeground),
+            for (final (i, stop) in _draft.stops.indexed)
+              Padding(
+                key: ValueKey(stop.id),
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (many)
+                      Row(
+                        children: [
+                          Expanded(child: Text('Stop ${i + 1}', style: const TextStyle(fontWeight: FontWeight.w700))),
+                          IconButton(
+                            tooltip: 'Move stop ${i + 1} up',
+                            icon: const Icon(TsumiIcons.up),
+                            onPressed: i == 0 ? null : () => _moveStop(i, -1),
+                          ),
+                          IconButton(
+                            tooltip: 'Move stop ${i + 1} down',
+                            icon: const Icon(TsumiIcons.down),
+                            onPressed: i == _draft.stops.length - 1 ? null : () => _moveStop(i, 1),
+                          ),
+                          IconButton(
+                            tooltip: 'Remove stop ${i + 1}',
+                            icon: const Icon(TsumiIcons.close),
+                            onPressed: () => _removeStop(stop),
+                          ),
+                        ],
+                      ),
+                    if (stop.added) ...[
+                      ChoicePills<String>(
+                        options: const [Choice('pickup', 'Pickup'), Choice('dropoff', 'Drop-off')],
+                        value: stop.kind,
+                        onChanged: (kind) {
+                          stop.kind = kind;
+                          _sync();
+                        },
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+                    TsumiField(
+                      controller: _stopFields[stop.id]!.address,
+                      focusNode: _stopFields[stop.id]!.addressFocus,
+                      maxLength: 500,
+                      textCapitalization: TextCapitalization.words,
+                      label: stop.kind == 'dropoff'
+                          ? 'Drop-off'
+                          : pickupNeeded || many || stop.added
+                              ? 'Pickup'
+                              : 'Pickup (optional)',
+                      hint: stop.kind == 'pickup' ? 'e.g. Osu, Oxford Street' : 'e.g. East Legon, American House',
+                      error: _stopErrorId == stop.id ? _stopError : null,
+                      prefix: Center(widthFactor: 1, child: StopMark(isPickup: stop.kind == 'pickup')),
+                      suffix: stop.note.isNotEmpty || _openNotes.contains(stop.id)
+                          ? null
+                          : IconButton(
+                              tooltip: 'Add a note for stop ${i + 1}',
+                              icon: const Icon(TsumiIcons.addNote),
+                              onPressed: () {
+                                setState(() => _openNotes.add(stop.id));
+                                WidgetsBinding.instance
+                                    .addPostFrameCallback((_) => _stopFields[stop.id]?.noteFocus.requestFocus());
+                              },
+                            ),
+                    ),
+                    if (stop.note.isNotEmpty || _openNotes.contains(stop.id)) ...[
+                      const SizedBox(height: 8),
+                      TsumiField(
+                        controller: _stopFields[stop.id]!.note,
+                        focusNode: _stopFields[stop.id]!.noteFocus,
+                        maxLength: 255,
+                        textCapitalization: TextCapitalization.sentences,
+                        label: 'Note for stop ${i + 1} (optional)',
+                        hint: 'Who to ask for, gate colour...',
+                      ),
+                    ],
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _dropoff,
-              decoration: InputDecoration(
-                labelText: 'Drop-off',
-                hintText: 'e.g. East Legon, American House',
-                prefixIcon: Icon(Icons.place_rounded, color: c.brand),
-              ),
-            ),
+            if (_draft.stops.length < maxStops)
+              TsumiButton(
+                label: 'Add a stop',
+                icon: TsumiIcons.plus,
+                small: true,
+                variant: TsumiButtonVariant.outline,
+                onPressed: _addStop,
+              )
+            else
+              Text("That's the most stops one errand can have ($maxStops).", style: TextStyle(color: c.mutedForeground)),
           ],
         );
       default:
@@ -299,7 +465,7 @@ class _NewErrandBodyState extends ConsumerState<_NewErrandBody> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.verified_user_rounded, color: c.brand),
+                  Icon(TsumiIcons.safe, color: c.brand),
                   const SizedBox(width: 10),
                   const Expanded(
                     child: Text(
@@ -315,10 +481,15 @@ class _NewErrandBodyState extends ConsumerState<_NewErrandBody> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(_title.text, style: const TextStyle(fontWeight: FontWeight.w600)),
-                  Text(
-                    [_pickup.text.trim(), _dropoff.text.trim()].where((s) => s.isNotEmpty).join(' to '),
-                    style: TextStyle(color: c.mutedForeground),
-                  ),
+                  for (final (i, s) in _draft.filledStops.indexed)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        '${i + 1}. ${s.kind == 'pickup' ? 'Pickup' : 'Drop-off'}: ${s.address.trim()}'
+                        '${s.note.trim().isEmpty ? '' : ' (${s.note.trim()})'}',
+                        style: TextStyle(color: c.mutedForeground),
+                      ),
+                    ),
                 ],
               ),
             ),

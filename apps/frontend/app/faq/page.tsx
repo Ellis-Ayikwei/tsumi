@@ -2,8 +2,9 @@
 
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { Search, ChevronDown } from "lucide-react";
+import { Search, ChevronDown } from "@tsumi/ui/components/icons";
 import { useState } from "react";
+import { Logo } from "@tsumi/ui/components/logo";
 
 export default function FAQPage() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -48,7 +49,7 @@ export default function FAQPage() {
         },
         {
           q: "What are the platform fees?",
-          a: "Standard users pay 15% platform fee. Tsumi Plus members pay 10%. Business accounts have custom rates. There are no hidden fees.",
+          a: "Tsumi's fee comes out of the price you set, so you pay exactly that price and nothing more. Our pricing page shows the fee and what the runner gets.",
         },
         {
           q: "Can I get a refund?",
@@ -69,7 +70,7 @@ export default function FAQPage() {
         },
         {
           q: "How much can I earn as a runner?",
-          a: "Top runners earn GHS 3,000-5,000+ per month. Earnings depend on errands completed, time spent, and performance. You keep 85-92% of each errand fee depending on your tier.",
+          a: "Top runners earn GHS 3,000-5,000+ per month. Earnings depend on errands completed, time spent, and performance. You see exactly what you'll earn before you accept an errand.",
         },
         {
           q: "When do I get paid?",
@@ -94,11 +95,15 @@ export default function FAQPage() {
         },
         {
           q: "Can I track my errand in real-time?",
-          a: "Yes! Once a runner accepts your errand, you can track their live location on the map, see ETA updates, and chat with them directly.",
+          a: "You see each step as it happens: when a runner accepts, sets off and delivers. You can write to them or call them from the errand. There is no map of where they are.",
         },
         {
           q: "What if I'm not satisfied with the runner?",
           a: "You can rate and review the runner after completion. If there's a serious issue, report it to support. We take all complaints seriously and may suspend or remove runners who violate our standards.",
+        },
+        {
+          q: "How do I delete my account?",
+          a: "Open Profile in the app and choose Delete account. We switch your account off straight away and erase it after 30 days. Until then you can sign in and keep it. The page Delete your account, linked at the bottom of our home page, says what we erase and what we keep.",
         },
       ],
     },
@@ -137,7 +142,9 @@ export default function FAQPage() {
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <Link href="/">
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Tsumi</h1>
+              <h1 className="flex items-center text-gray-900 dark:text-white">
+                <Logo className="h-5 w-auto" />
+              </h1>
             </Link>
             <Link
               href="/support"

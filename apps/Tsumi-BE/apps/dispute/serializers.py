@@ -25,4 +25,11 @@ class DisputeSerializer(serializers.ModelSerializer):
 
 class DisputeResolveSerializer(serializers.Serializer):
     resolution = serializers.ChoiceField(choices=Dispute.Resolution.choices)
+    # The customer's part of a split. The runner is paid for the rest.
+    refund_pesewas = serializers.IntegerField(min_value=1, allow_null=True, default=None)
     note = serializers.CharField(max_length=1000, required=False, allow_blank=True, default="")
+
+    def validate(self, attrs):
+        if (attrs["resolution"] == Dispute.Resolution.SPLIT) != (attrs["refund_pesewas"] is not None):
+            raise serializers.ValidationError({"refund_pesewas": "Enter how much goes back to the customer."})
+        return attrs

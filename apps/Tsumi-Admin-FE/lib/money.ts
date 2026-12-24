@@ -17,3 +17,14 @@ export function parseGhsToPesewas(input: string): number | null {
   if (!Number.isSafeInteger(pesewas)) return null;
   return match[1] ? -pesewas : pesewas;
 }
+
+/** What goes in a box for pesewas or basis points: 2500 is "25" and 2550 is "25.50". */
+export function asTyped(hundredths: number): string {
+  if (hundredths % 100 === 0) return String(hundredths / 100);
+  return `${Math.trunc(hundredths / 100)}.${String(hundredths % 100).padStart(2, "0")}`;
+}
+
+/** Tsumi's fee on an amount, as split_commission() on the API works it out: whole pesewas, rounded down. */
+export function feeOf(pesewas: number, commissionBps: number): number {
+  return Math.floor((pesewas * commissionBps) / 10_000);
+}

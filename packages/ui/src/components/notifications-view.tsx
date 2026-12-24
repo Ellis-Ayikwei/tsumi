@@ -1,7 +1,6 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell } from "lucide-react";
 import Link from "next/link";
 import { useEffect } from "react";
 
@@ -10,6 +9,7 @@ import { formatDateTime } from "../lib/format";
 import type { NotificationPage } from "../lib/types";
 import { cn } from "../lib/utils";
 import { AppHeader } from "./mobile-shell";
+import { StateIcon } from "./state-icon";
 import { EmptyState, ErrorState, LoadingList } from "./states";
 
 /** Inbox page body. Opening it marks everything read; unread items stay highlighted for this visit. */
@@ -36,7 +36,7 @@ export function NotificationsView({ client, errandHref }: { client: ApiClient; e
         {isLoading && <LoadingList />}
         {error && <ErrorState error={error} onRetry={() => refetch()} />}
         {data?.results.length === 0 && (
-          <EmptyState title="You're all caught up" icon={<Bell className="h-8 w-8 text-muted-foreground" />} />
+          <EmptyState title="You're all caught up" icon={<StateIcon name="bell" />} />
         )}
         {data?.results.map((n) => {
           const body = (

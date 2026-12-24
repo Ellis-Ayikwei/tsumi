@@ -25,9 +25,18 @@ export const STATUS_COLOR: Record<ServiceAreaStatus, string> = {
 /**
  * Every area on one map, coloured by status. Clicking anywhere (inside an
  * area or not) reports the point, so the page can test coverage there and
- * offer to start a new area at that spot.
+ * offer to start a new area at that spot. The map moves to show the areas when
+ * `frame` changes.
  */
-export function AreasMap({ areas, onPick }: { areas: ServiceArea[]; onPick: (point: LatLng) => void }) {
+export function AreasMap({
+  areas,
+  frame,
+  onPick,
+}: {
+  areas: ServiceArea[];
+  frame: string;
+  onPick: (point: LatLng) => void;
+}) {
   const el = useRef<HTMLDivElement | null>(null);
   const map = useRef<GMap | null>(null);
   const onPickRef = useRef(onPick);
@@ -35,7 +44,7 @@ export function AreasMap({ areas, onPick }: { areas: ServiceArea[]; onPick: (poi
   const [maps, setMaps] = useState<GoogleMaps | null>(null);
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
-  const framed = useRef(false);
+  const framed = useRef<string | null>(null);
 
   useEffect(() => {
     loadGoogleMaps().then(setMaps, () => setFailed(true));
@@ -67,8 +76,8 @@ export function AreasMap({ areas, onPick }: { areas: ServiceArea[]; onPick: (poi
     };
   }, [maps]);
 
-  // Redraw every area whenever the list changes. Frame them once, so editing
-  // a status doesn't move the map out from under the admin.
+  // Redraw every area whenever the list changes. Frame them once per search, so
+  // editing a status doesn't move the map out from under the admin.
   useEffect(() => {
     const m = map.current;
     if (!ready || !m) return;
@@ -86,11 +95,11 @@ export function AreasMap({ areas, onPick }: { areas: ServiceArea[]; onPick: (poi
             north = Math.max(north, lat);
           }
     }
-    if (west <= east && !framed.current) {
+    if (west <= east && framed.current !== frame) {
       m.fitBounds({ west, south, east, north }, 24);
-      framed.current = true;
+      framed.current = frame;
     }
-  }, [areas, ready]);
+  }, [areas, frame, ready]);
 
   if (!GOOGLE_MAPS_API_KEY || failed) {
     return (

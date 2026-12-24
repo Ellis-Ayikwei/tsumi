@@ -105,11 +105,11 @@ def custom_exception_handler(exc, context):
     details = _flatten(getattr(exc, "detail", response.data))
     if details:
         first = details[0]
-        message = (
-            first["issue"]
-            if first["field"] in _NON_FIELD
-            else f"{first['field']}: {first['issue']}"
-        )
+        message = first["issue"]
+        name = first["field"].rpartition(".")[2]
+        if name not in _NON_FIELD:
+            # People read this one: "amount_pesewas" becomes "Amount", "stops.2.address" becomes "Address".
+            message = f"{name.removesuffix('_pesewas').replace('_', ' ').capitalize()}: {message}"
     else:
         message = "Request could not be processed."
 

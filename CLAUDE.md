@@ -295,6 +295,10 @@ into my commit, and a checkout or stash can wipe hours of work.
   - `apps/Tsumi-BE`: Django REST API (current backend). Layout mirrors
     ScrubiMail-BE: `backend/` config package, `apps/<Module>/` domain apps,
     `Basemodel` with UUID ids, single error envelope, `backend/test_settings.py`.
+    Chat and calls live in `apps/chat`. Apps write over HTTP and listen on a WebSocket held by
+    the realtime service (the same code run by uvicorn, port 8001); events reach it through Redis.
+    Photos and voice notes go straight from the phone to a private R2 bucket (`R2_*`, on the API and the
+    worker), which also holds runners' ID photos; `backend/files.py` signs the links.
   - `apps/Tsumi-Admin-FE`: admin console, Next.js 15 + shadcn/ui (Radix,
     Tailwind 3), served under `/admin`, port 3002.
   - `apps/Tsumi-Customer-FE` (port 3003) and `apps/Tsumi-Agent-FE` (port 3004):
@@ -306,8 +310,6 @@ into my commit, and a checkout or stash can wipe hours of work.
     Import with relative paths inside the package; apps import
     `@tsumi/ui/components/<name>` and `@tsumi/ui/lib/<name>`.
   - `apps/frontend`: marketing site and older customer/agent pages (Next.js 15), port 3000.
-  - `apps/backend-node`: Express + Socket.io realtime; `JWT_SECRET` must equal
-    the API's `JWT_SIGNING_KEY`.
   - `apps/mobile_customer` and `apps/mobile_agent`: Flutter apps (Riverpod,
     go_router) built only from `packages/tsumi_kit` (theme tokens matching
     `packages/ui`, API client, models, widgets). Platform folders come from
@@ -321,17 +323,27 @@ into my commit, and a checkout or stash can wipe hours of work.
   "message", "details", "meta"}}`.
 - Public endpoints (the only exceptions to "authenticated by default"):
   `auth/register/`, `auth/login/`, `auth/refresh_token/`,
-  `wallet/paystack/webhook/` (HMAC-signed), `/`, `/health/`.
+  `auth/password-reset/` and `auth/password-reset/confirm/` (throttled; the emailed link is the proof),
+  `wallet/paystack/webhook/` (HMAC-signed), `stats/` (rounded totals, cached), `/`, `/health/`.
 - Money: currency GHS. Store and transmit integer pesewas, named `*_pesewas`.
   Rates in basis points (`*_bps`). Balances change only in
   `apps/wallet/services.py` (transfer / post_external), which writes a ledger
   line in the same transaction.
+- Fee and limits: `current_rules()` in `apps/rules/models.py`, never their `TSUMI_*` settings directly.
+  Owners change them in the admin; each errand keeps the rate it was posted with.
 - Errand status edges live in `LEGAL_TRANSITIONS` in `apps/errand/services.py`.
+- Admin endpoints: declare who gets in with `staff_can(area)` (`apps/User/access.py`), list the endpoint in
+  `WHO_GETS_IN` in `apps/admin/tests.py`, and write down every change with `record()` (`apps/admin/models.py`)
+  in the same transaction.
+- Deleting an account: `apps/User/deletion.py`. Off at once, 30 days to come back, then `erase()` empties
+  everything personal and keeps the books. A new column that can hold something about a person goes into
+  `erase()` and into the lists at the top of `apps/User/tests.py`.
 - Database is PostGIS (GeoDjango). Service areas (`apps/geo`) decide where errands can be pinned:
   `is_served()` in `apps/geo/services.py` is the rule; admins manage areas at `/admin/service-areas`.
+  `python manage.py seed_service_areas` adds Ghana's regions and main towns, switched off.
 - Commands:
   - Backend tests (need PostGIS + GDAL, so run in Docker locally): `docker compose run --rm backend-py python manage.py test --settings=backend.test_settings`
   - Admin: `cd apps/Tsumi-Admin-FE && npm run typecheck && npm run build`
   - Customer / agent apps: `cd apps/Tsumi-Customer-FE` (or `Tsumi-Agent-FE`) `&& npm run typecheck && npm run build`
   - Flutter: `cd packages/tsumi_kit` (or `apps/mobile_customer`, `apps/mobile_agent`) `&& flutter pub get && flutter analyze && flutter test`
-  - Everything: `docker-compose up -d` (Postgres, Redis, API, worker, beat, node).
+  - Everything: `docker-compose up -d` (Postgres, Redis, API, realtime, worker, beat).

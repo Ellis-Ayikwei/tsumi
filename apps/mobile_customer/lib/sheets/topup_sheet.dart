@@ -4,8 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tsumi_kit/tsumi_kit.dart';
 
-const _minTopUpPesewas = 500;
-
 /// Top up via Paystack (MoMo or card). Returns true once the money is in the wallet.
 Future<bool> showTopUpSheet(BuildContext context, {int? initialPesewas}) async {
   final deposit = await showTsumiSheet<Deposit>(context, builder: (_) => _AmountBody(initialPesewas: initialPesewas));
@@ -39,10 +37,6 @@ class _AmountBodyState extends ConsumerState<_AmountBody> {
   }
 
   Future<void> _pay(int pesewas) async {
-    if (pesewas < _minTopUpPesewas) {
-      setState(() => _error = 'The smallest top up is ${formatGhs(_minTopUpPesewas)}.');
-      return;
-    }
     setState(() {
       _busy = true;
       _error = null;
@@ -96,31 +90,57 @@ class _StatusBody extends ConsumerStatefulWidget {
   ConsumerState<_StatusBody> createState() => _StatusBodyState();
 }
 
-class _StatusBodyState extends ConsumerState<_StatusBody> {
-  static const _pollFor = Duration(seconds: 90);
-  Timer? _timer;
-  late final DateTime _startedAt = DateTime.now();
+class _StatusBodyState extends ConsumerState<_StatusBody> with WidgetsBindingObserver {
+  // Mobile money approval can take minutes: poll quickly at first, then slowly.
+  static const _fastFor = Duration(seconds: 90);
+  static const _fastEvery = Duration(seconds: 2);
+  static const _slowEvery = Duration(seconds: 10);
+  static const _giveUpAfter = Duration(minutes: 10);
+
+  Timer? _poll;
+  Timer? _slowDown;
+  Timer? _giveUp;
+  bool _slow = false;
+  bool _checking = false;
   Deposit? _deposit;
+
+  bool get _pending => (_deposit?.status ?? 'pending') == 'pending';
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 2), (_) => _check());
+    WidgetsBinding.instance.addObserver(this);
+    _poll = Timer.periodic(_fastEvery, (_) => _check());
+    _slowDown = Timer(_fastFor, () {
+      _poll?.cancel();
+      _poll = Timer.periodic(_slowEvery, (_) => _check());
+      setState(() => _slow = true);
+    });
+    _giveUp = Timer(_giveUpAfter, () => setState(_stopPolling));
+  }
+
+  void _stopPolling() {
+    _poll?.cancel();
+    _slowDown?.cancel();
+    _giveUp?.cancel();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Back from the MoMo prompt or the browser: don't wait for the next tick.
+    if (state == AppLifecycleState.resumed) _check();
   }
 
   Future<void> _check() async {
-    if (DateTime.now().difference(_startedAt) > _pollFor) {
-      _timer?.cancel();
-      if (mounted) setState(() {});
-      return;
-    }
+    if (_checking || !_pending) return;
+    _checking = true;
     try {
       final json = await ref.read(apiProvider).get('/wallet/deposits/${Uri.encodeComponent(widget.reference)}/');
       final deposit = Deposit.fromJson(json as Json);
       if (!mounted) return;
       setState(() => _deposit = deposit);
       if (deposit.status != 'pending') {
-        _timer?.cancel();
+        _stopPolling();
         if (deposit.status == 'succeeded') {
           ref.invalidate(walletProvider);
           ref.invalidate(ledgerProvider);
@@ -128,12 +148,15 @@ class _StatusBodyState extends ConsumerState<_StatusBody> {
       }
     } catch (_) {
       // Keep polling through brief network drops.
+    } finally {
+      _checking = false;
     }
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    _stopPolling();
     super.dispose();
   }
 
@@ -141,12 +164,12 @@ class _StatusBodyState extends ConsumerState<_StatusBody> {
   Widget build(BuildContext context) {
     final c = TsumiColors.of(context);
     final status = _deposit?.status ?? 'pending';
-    final timedOut = status == 'pending' && !(_timer?.isActive ?? false);
+    final timedOut = _pending && _slow;
     final (IconData icon, Color color, String title, String body) = switch (status) {
-      'succeeded' => (Icons.check_circle_rounded, c.brand, 'Wallet topped up', '${formatGhs(_deposit!.amountPesewas)} is now in your wallet.'),
-      'failed' => (Icons.cancel_rounded, c.destructive, "Payment didn't go through", 'No money was added. If you were charged, your provider reverses it.'),
-      _ when timedOut => (Icons.schedule_rounded, c.mutedForeground, 'Still confirming', 'Your wallet updates automatically once Paystack confirms.'),
-      _ => (Icons.schedule_rounded, c.mutedForeground, 'Confirming your payment', 'Finish paying in the Paystack window. This updates by itself.'),
+      'succeeded' => (TsumiIcons.done, c.brand, 'Wallet topped up', '${formatGhs(_deposit!.amountPesewas)} is now in your wallet.'),
+      'failed' => (TsumiIcons.failed, c.destructive, "Payment didn't go through", 'No money was added. If you were charged, your provider reverses it.'),
+      _ when timedOut => (TsumiIcons.clock, c.mutedForeground, 'Still confirming', 'Your wallet updates automatically once Paystack confirms.'),
+      _ => (TsumiIcons.clock, c.mutedForeground, 'Confirming your payment', 'Finish paying in the Paystack window. This updates by itself.'),
     };
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -158,8 +181,9 @@ class _StatusBodyState extends ConsumerState<_StatusBody> {
         const SizedBox(height: 6),
         Text(body, textAlign: TextAlign.center, style: TextStyle(color: c.mutedForeground)),
         const SizedBox(height: 24),
-        if (status == 'pending' && !timedOut) const LinearProgressIndicator(),
-        if (status != 'pending' || timedOut)
+        if (_pending && (_poll?.isActive ?? false)) const LinearProgressIndicator(),
+        if (timedOut) const SizedBox(height: 16),
+        if (!_pending || timedOut)
           TsumiButton(label: 'Done', onPressed: () => Navigator.of(context).pop(status == 'succeeded')),
       ],
     );

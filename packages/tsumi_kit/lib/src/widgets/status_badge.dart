@@ -1,26 +1,27 @@
 import 'package:flutter/material.dart';
 
 import '../format.dart';
+import '../theme/icons.dart';
 import '../theme/tokens.dart';
 
 enum _Tone { info, warning, success, danger, neutral }
 
 const _tones = <String, (_Tone, IconData, String?)>{
-  'open': (_Tone.info, Icons.radio_button_checked, 'Finding a runner'),
-  'accepted': (_Tone.info, Icons.schedule, 'Runner assigned'),
-  'in_progress': (_Tone.info, Icons.schedule, 'In progress'),
-  'delivered': (_Tone.warning, Icons.schedule, 'Awaiting confirmation'),
-  'completed': (_Tone.success, Icons.check_circle, null),
-  'disputed': (_Tone.danger, Icons.warning_amber_rounded, 'Under review'),
-  'cancelled': (_Tone.neutral, Icons.cancel_outlined, null),
-  'refunded': (_Tone.neutral, Icons.undo, null),
-  'pending': (_Tone.warning, Icons.schedule, null),
-  'succeeded': (_Tone.success, Icons.check_circle, null),
-  'failed': (_Tone.danger, Icons.cancel_outlined, null),
-  'paid': (_Tone.success, Icons.check_circle, null),
-  'rejected': (_Tone.danger, Icons.cancel_outlined, null),
-  'approved': (_Tone.success, Icons.verified, 'Verified'),
-  'not_submitted': (_Tone.neutral, Icons.radio_button_unchecked, 'Not verified'),
+  'open': (_Tone.info, TsumiIcons.open, 'Finding a runner'),
+  'accepted': (_Tone.info, TsumiIcons.clock, 'Runner assigned'),
+  'in_progress': (_Tone.info, TsumiIcons.clock, 'In progress'),
+  'delivered': (_Tone.warning, TsumiIcons.clock, 'Awaiting confirmation'),
+  'completed': (_Tone.success, TsumiIcons.done, null),
+  'disputed': (_Tone.danger, TsumiIcons.warning, 'Under review'),
+  'cancelled': (_Tone.neutral, TsumiIcons.failed, null),
+  'refunded': (_Tone.neutral, TsumiIcons.refunded, null),
+  'pending': (_Tone.warning, TsumiIcons.clock, null),
+  'succeeded': (_Tone.success, TsumiIcons.done, null),
+  'failed': (_Tone.danger, TsumiIcons.failed, null),
+  'paid': (_Tone.success, TsumiIcons.done, null),
+  'rejected': (_Tone.danger, TsumiIcons.failed, null),
+  'approved': (_Tone.success, TsumiIcons.verified, 'Verified'),
+  'not_submitted': (_Tone.neutral, TsumiIcons.notStarted, 'Not verified'),
 };
 
 /// Status pill. Never color alone: always an icon and a label.
@@ -34,7 +35,7 @@ class StatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = TsumiColors.of(context);
-    final (tone, icon, label) = _tones[status] ?? (_Tone.neutral, Icons.circle_outlined, null);
+    final (tone, icon, label) = _tones[status] ?? (_Tone.neutral, TsumiIcons.notStarted, null);
     final fg = onDark
         ? Colors.white
         : switch (tone) {

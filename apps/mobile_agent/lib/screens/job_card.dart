@@ -43,11 +43,11 @@ class JobCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          if (job.pickupAddress.isNotEmpty) _Stop(Icons.trip_origin_rounded, job.pickupAddress, c.mutedForeground),
-          if (job.dropoffAddress.isNotEmpty) _Stop(Icons.place_rounded, job.dropoffAddress, c.brand),
+          if (job.pickupAddress.isNotEmpty) _Stop(job.pickupAddress, isPickup: true, alone: job.dropoffAddress.isEmpty),
+          if (job.dropoffAddress.isNotEmpty) _Stop(job.dropoffAddress, isPickup: false, alone: job.pickupAddress.isEmpty),
           if (job.stops.length > 2)
             Padding(
-              padding: const EdgeInsets.only(left: 26),
+              padding: const EdgeInsets.only(left: 24),
               child: Text(
                 '+${job.stops.length - 2} more ${job.stops.length - 2 == 1 ? 'stop' : 'stops'} on the way',
                 style: TextStyle(color: c.mutedForeground, fontSize: 12),
@@ -71,21 +71,21 @@ class JobCard extends StatelessWidget {
 }
 
 class _Stop extends StatelessWidget {
-  const _Stop(this.icon, this.text, this.color);
+  const _Stop(this.address, {required this.isPickup, required this.alone});
 
-  final IconData icon;
-  final String text;
-  final Color color;
+  final String address;
+  final bool isPickup;
+  final bool alone;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 4),
-        child: Row(
-          children: [
-            Icon(icon, size: 16, color: color),
-            const SizedBox(width: 8),
-            Expanded(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis)),
-          ],
+  Widget build(BuildContext context) => StopRow(
+        isPickup: isPickup,
+        first: isPickup || alone,
+        last: !isPickup || alone,
+        center: 14,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Text(address, maxLines: 1, overflow: TextOverflow.ellipsis),
         ),
       );
 }

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Logo } from "@tsumi/ui/components/logo";
 
 import { PinsMap } from "@/components/pins-map";
 import { PlaceField } from "@/components/place-field";
@@ -13,7 +14,7 @@ import { formatGhs, parseGhsToPesewas } from "@/lib/money";
 const PRESETS_PESEWAS = [2000, 3000, 5000, 8000];
 
 const input =
-  "h-14 w-full rounded-xl border border-gray-300 bg-white px-4 text-gray-900 outline-none focus:border-transparent focus:ring-2 focus:ring-gray-900 dark:border-gray-700 dark:bg-gray-950 dark:text-white dark:focus:ring-white";
+  "h-14 w-full rounded-lg border-2 border-transparent bg-gray-100 px-4 text-gray-900 outline-none transition-colors focus:border-gray-900 focus:bg-white dark:bg-gray-800 dark:text-white dark:focus:border-white dark:focus:bg-gray-950";
 
 /**
  * Finishes the errand started in the home page box: the title and stops come
@@ -109,13 +110,15 @@ export default function RequestErrandPage() {
   const pricePesewas = draft ? parseGhsToPesewas(draft.amount) : null;
 
   return (
-    <div className="min-h-screen bg-white dark:bg-black">
+    <div className="min-h-screen bg-white dark:bg-gray-950">
       {/* Navigation */}
-      <nav className="sticky top-0 z-50 border-b border-gray-200 dark:border-gray-800 bg-white/80 dark:bg-black/80 backdrop-blur-sm">
+      <nav className="sticky top-0 z-50 border-b border-gray-200 dark:border-gray-800 bg-white/80 dark:bg-gray-950/80 backdrop-blur-sm">
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <Link href="/">
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Tsumi</h1>
+              <h1 className="flex items-center text-gray-900 dark:text-white">
+                <Logo className="h-5 w-auto" />
+              </h1>
             </Link>
             <Link
               href="/"

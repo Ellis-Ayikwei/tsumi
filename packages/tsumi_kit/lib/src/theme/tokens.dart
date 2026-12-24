@@ -49,17 +49,17 @@ class TsumiColors {
   );
 
   static const dark = TsumiColors._(
-    background: Color(0xFF09090B),
-    foreground: Color(0xFFFAFAFA),
-    card: Color(0xFF111113),
-    primary: Color(0xFFFAFAFA),
-    primaryForeground: Color(0xFF18181B),
-    muted: Color(0xFF27272A),
-    mutedForeground: Color(0xFFA1A1AA),
-    border: Color(0xFF27272A),
+    background: Color(0xFF141414),
+    foreground: Color(0xFFF5F5F5),
+    card: Color(0xFF1F1F1F),
+    primary: Color(0xFFF5F5F5),
+    primaryForeground: Color(0xFF141414),
+    muted: Color(0xFF2E2E2E),
+    mutedForeground: Color(0xFFABABAB),
+    border: Color(0xFF333333),
     destructive: Color(0xFFCF2F2F),
     brand: Color(0xFF2EB877),
-    brandForeground: Color(0xFF09090B),
+    brandForeground: Color(0xFF141414),
     warning: Color(0xFFFBBF24),
     info: Color(0xFF38BDF8),
   );
@@ -71,13 +71,13 @@ class TsumiColors {
 class TsumiRadius {
   static const card = 24.0;
   static const sheet = 28.0;
-  static const input = 14.0;
-  static const button = 18.0;
+  static const input = 12.0;
+  static const button = 12.0;
 }
 
 /// Wallet and payout hero cards.
 const heroGradient = LinearGradient(
   begin: Alignment.topLeft,
   end: Alignment.bottomRight,
-  colors: [Color(0xFF18181B), Color(0xFF27272A), Color(0xFF064E3B)],
+  colors: [Color(0xFF1F1F1F), Color(0xFF2E2E2E), Color(0xFF064E3B)],
 );

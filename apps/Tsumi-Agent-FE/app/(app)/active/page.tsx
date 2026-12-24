@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { Segmented } from "@tsumi/ui/components/controls";
 import { AppHeader } from "@tsumi/ui/components/mobile-shell";
+import { StateIcon } from "@tsumi/ui/components/state-icon";
 import { EmptyState, ErrorState, LoadingList } from "@tsumi/ui/components/states";
 import { qs } from "@tsumi/ui/lib/api";
 import type { Errand, Page } from "@tsumi/ui/lib/types";
@@ -43,6 +44,7 @@ export default function ActiveJobsPage() {
         {error && <ErrorState error={error} onRetry={() => refetch()} />}
         {data?.results.length === 0 && (
           <EmptyState
+            icon={<StateIcon name={tab === "active" ? "box" : "clipboard"} />}
             title={tab === "active" ? "No active jobs" : "No past jobs yet"}
             hint={tab === "active" ? "Accept an open job to get started." : undefined}
           />

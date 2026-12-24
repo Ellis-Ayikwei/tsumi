@@ -77,7 +77,6 @@ export function DisputeSheet({
           <ChoiceChips label="Reason" value={reason} onChange={setReason} options={reasons} />
           <Textarea
             aria-label="Describe the problem"
-            className="min-h-28 rounded-xl"
             placeholder="Tell us what happened"
             value={description}
             onChange={(e) => setDescription(e.target.value)}

@@ -70,7 +70,7 @@ class ErrandFlowTests(APITestCase):
     def setUp(self):
         self.customer = make_user("customer@example.test", balance_pesewas=10000)
         self.agent = make_user("agent@example.test", User.UserType.AGENT)
-        self.admin = make_user("admin@example.test", is_staff=True)
+        self.admin = make_user("admin@example.test", is_staff=True, is_superuser=True)
 
     def create_errand(self, price=5000, as_user=None, **extra):
         self.client.force_authenticate(as_user or self.customer)

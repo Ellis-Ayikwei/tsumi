@@ -4,6 +4,8 @@
 
 @layer base {
   :root {
+    /* Date pickers, tick boxes and scrollbars follow the dark theme too. */
+    color-scheme: light dark;
     --background: 0 0% 100%;
     --foreground: 240 10% 3.9%;
     --card: 0 0% 100%;
@@ -19,34 +21,38 @@
     --accent: 240 4.8% 95.9%;
     --accent-foreground: 240 5.9% 10%;
     --destructive: 0 72% 45%;
+    --destructive-text: 0 72% 45%;
     --destructive-foreground: 0 0% 98%;
     --border: 240 5.9% 90%;
     --input: 240 5.9% 90%;
     --ring: 240 5.9% 10%;
+    --brand: 152 76% 30%;
     --radius: 0.5rem;
   }
 
   @media (prefers-color-scheme: dark) {
     :root {
-      --background: 240 10% 3.9%;
-      --foreground: 0 0% 98%;
-      --card: 240 10% 5.5%;
-      --card-foreground: 0 0% 98%;
-      --popover: 240 10% 5.5%;
-      --popover-foreground: 0 0% 98%;
-      --primary: 0 0% 98%;
-      --primary-foreground: 240 5.9% 10%;
-      --secondary: 240 3.7% 15.9%;
-      --secondary-foreground: 0 0% 98%;
-      --muted: 240 3.7% 15.9%;
-      --muted-foreground: 240 5% 64.9%;
-      --accent: 240 3.7% 15.9%;
-      --accent-foreground: 0 0% 98%;
+      --background: 0 0% 8%;
+      --foreground: 0 0% 96%;
+      --card: 0 0% 12%;
+      --card-foreground: 0 0% 96%;
+      --popover: 0 0% 12%;
+      --popover-foreground: 0 0% 96%;
+      --primary: 0 0% 96%;
+      --primary-foreground: 0 0% 8%;
+      --secondary: 0 0% 18%;
+      --secondary-foreground: 0 0% 96%;
+      --muted: 0 0% 18%;
+      --muted-foreground: 0 0% 67%;
+      --accent: 0 0% 18%;
+      --accent-foreground: 0 0% 96%;
       --destructive: 0 62.8% 50%;
+      --destructive-text: 0 85% 70%;
       --destructive-foreground: 0 0% 98%;
-      --border: 240 3.7% 15.9%;
-      --input: 240 3.7% 15.9%;
-      --ring: 240 4.9% 83.9%;
+      --border: 0 0% 20%;
+      --input: 0 0% 20%;
+      --ring: 0 0% 84%;
+      --brand: 152 60% 45%;
     }
   }
 
@@ -56,5 +62,11 @@
 
   body {
     @apply bg-background text-foreground antialiased;
+  }
+
+  /* Safari on a phone gives date boxes a width of their own, wider than their column. */
+  input[type="date"],
+  input[type="datetime-local"] {
+    @apply min-w-0 appearance-none;
   }
 }

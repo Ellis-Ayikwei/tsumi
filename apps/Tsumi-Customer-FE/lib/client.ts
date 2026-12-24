@@ -6,3 +6,5 @@ export const client = createApiClient({
 });
 
 export const { api } = client;
+
+export const realtimeUrl = process.env.NEXT_PUBLIC_REALTIME_URL ?? "ws://localhost:8001";

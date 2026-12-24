@@ -32,7 +32,7 @@ class ProfileScreen extends ConsumerWidget {
               TsumiButton(
                 label: 'Edit',
                 small: true,
-                icon: Icons.edit_rounded,
+                icon: TsumiIcons.edit,
                 variant: TsumiButtonVariant.outline,
                 onPressed: () async {
                   final saved = await showTsumiSheet<bool>(context, builder: (_) => const _EditProfileBody());
@@ -47,33 +47,51 @@ class ProfileScreen extends ConsumerWidget {
           child: Column(
             children: [
               ListTile(
-                leading: const Icon(Icons.account_balance_wallet_outlined),
+                leading: const Icon(TsumiIcons.wallet),
                 title: const Text('Wallet'),
-                trailing: const Icon(Icons.chevron_right_rounded),
+                trailing: const Icon(TsumiIcons.chevron, size: 18),
                 onTap: () => context.go('/wallet'),
               ),
               const Divider(height: 1),
               ListTile(
-                leading: const Icon(Icons.notifications_none_rounded),
+                leading: const Icon(TsumiIcons.bell),
                 title: const Text('Notifications'),
-                trailing: const Icon(Icons.chevron_right_rounded),
+                trailing: const Icon(TsumiIcons.chevron, size: 18),
                 onTap: () => context.push('/notifications'),
               ),
               const Divider(height: 1),
               ListTile(
-                leading: const Icon(Icons.support_agent_rounded),
+                leading: const Icon(TsumiIcons.lock),
+                title: const Text('Change password'),
+                trailing: const Icon(TsumiIcons.chevron, size: 18),
+                onTap: () => showChangePasswordSheet(context, api: ref.read(apiProvider)),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(TsumiIcons.support),
                 title: const Text('Help and support'),
-                trailing: const Icon(Icons.chevron_right_rounded),
+                trailing: const Icon(TsumiIcons.chevron, size: 18),
                 onTap: () => openEmail('support@tsumi.app'),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(TsumiIcons.trash),
+                title: const Text('Delete account'),
+                trailing: const Icon(TsumiIcons.chevron, size: 18),
+                onTap: () => context.push('/delete-account'),
               ),
             ],
           ),
         ),
         TsumiButton(
           label: 'Sign out',
-          icon: Icons.logout_rounded,
+          icon: TsumiIcons.signOut,
           variant: TsumiButtonVariant.ghost,
           onPressed: () => ref.read(sessionProvider).logout(),
+        ),
+        QuietText(
+          [siteLink('Terms', 'terms'), const TextSpan(text: ' and '), siteLink('Privacy policy', 'privacy')],
+          textAlign: TextAlign.center,
         ),
       ],
     );
@@ -130,14 +148,14 @@ class _EditProfileBodyState extends ConsumerState<_EditProfileBody> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SheetHeader(title: 'Edit profile'),
-        TextField(controller: _first, decoration: const InputDecoration(labelText: 'First name')),
+        TsumiField(controller: _first, label: 'First name'),
         const SizedBox(height: 12),
-        TextField(controller: _last, decoration: const InputDecoration(labelText: 'Last name')),
+        TsumiField(controller: _last, label: 'Last name'),
         const SizedBox(height: 12),
-        TextField(
+        TsumiField(
           controller: _phone,
           keyboardType: TextInputType.phone,
-          decoration: const InputDecoration(labelText: 'Phone (runners call you on this)'),
+          label: 'Phone (runners call you on this)',
         ),
         InlineError(_error),
         const SizedBox(height: 16),

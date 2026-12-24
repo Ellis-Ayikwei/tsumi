@@ -48,6 +48,8 @@ export interface AgentMe extends AgentProfile {
 export interface PublicUser {
   id: string;
   display_name: string;
+  /** Their account was deleted, and with it the chat. They can't be rated anymore. */
+  is_deleted: boolean;
 }
 
 export interface ErrandEvent {
@@ -90,6 +92,8 @@ export interface Errand {
   customer: PublicUser;
   agent: PublicUser | null;
   contact_phone: string | null;
+  // From the current runner (or the customer, for a runner) and not read yet.
+  unread_messages: number;
   is_rated: boolean;
   created_at: string;
   accepted_at: string | null;
@@ -101,12 +105,52 @@ export interface Errand {
   events?: ErrandEvent[];
 }
 
+export type CallStatus = "ringing" | "active" | "ended" | "missed" | "declined" | "busy";
+
+/** One line of an errand's chat: a text, a photo, a voice note, or a voice call and how it went. */
+export interface ChatMessage {
+  id: string;
+  errand: string;
+  errand_title: string;
+  sender: PublicUser;
+  kind: "text" | "photo" | "voice" | "call";
+  body: string;
+  file_url: string | null; // A private link to the photo or sound. Works for one to two hours.
+  width: number | null;
+  height: number | null;
+  duration_ms: number | null;
+  levels: string | null; // How loud a voice note is over time, one digit per bar.
+  call_status: CallStatus | ""; // Empty on everything but calls.
+  created_at: string;
+  read_at: string | null;
+  answered_at: string | null;
+  ended_at: string | null; // Null on an ended call when neither app reported the end.
+}
+
+export interface ChatPage {
+  next: string | null;
+  previous: string | null;
+  results: ChatMessage[]; // Newest first.
+  can_attach: boolean; // False when the server has no storage for photos and voice notes.
+}
+
+export interface CallJoin {
+  call: ChatMessage;
+  ice_servers: RTCIceServer[];
+}
+
 export interface WalletSummary {
   id: string;
   currency: string;
   balance_pesewas: number;
   held_in_escrow_pesewas: number;
   pending_withdrawals_pesewas: number;
+  // What the API accepts now. Owners change these in the admin.
+  min_deposit_pesewas: number;
+  max_deposit_pesewas: number;
+  min_withdrawal_pesewas: number;
+  // Why no errand can be posted right now. Null when it can.
+  errands_paused: string | null;
 }
 
 export interface LedgerEntry {
@@ -139,6 +183,16 @@ export interface Withdrawal {
   rejection_reason: string;
   created_at: string;
   reviewed_at: string | null;
+}
+
+/** What deleting the account would mean right now. */
+export interface AccountDeletionInfo {
+  recovery_days: number;
+  /** When it would be erased, if the person asks for it now. */
+  deletes_at: string;
+  balance_pesewas: number;
+  pending_withdrawals_pesewas: number;
+  running_errands: { id: string; title: string; status: ErrandStatus }[];
 }
 
 export interface AppNotification {

@@ -61,14 +61,20 @@ class PublicUserSerializer(serializers.ModelSerializer):
     """What other parties to an errand may see: first name and last initial only."""
 
     display_name = serializers.SerializerMethodField()
+    # Nobody is left to rate or chat with.
+    is_deleted = serializers.SerializerMethodField()
 
     class Meta:
         model = User
-        fields = ["id", "display_name"]
+        fields = ["id", "display_name", "is_deleted"]
 
     def get_display_name(self, obj):
         initial = f" {obj.last_name[:1]}." if obj.last_name else ""
         return f"{obj.first_name}{initial}".strip() or "Tsumi user"
+
+    def get_is_deleted(self, obj):
+        # Read from the address, because lists of errands would need a query per person for `state`.
+        return obj.email == obj.erased_email
 
 
 class KycSubmitSerializer(serializers.ModelSerializer):

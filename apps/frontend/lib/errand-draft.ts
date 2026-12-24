@@ -15,10 +15,10 @@ export interface DraftStop {
 export const newStop = (kind: StopKind): DraftStop => ({ id: crypto.randomUUID(), kind, place: null, note: "" });
 
 /**
- * The errand being written. It starts in the home page box, continues on
- * /request-errand and survives the trip through sign-in, so nothing is typed
- * twice. clientRequestId travels with it: posting again after sign-in returns
- * the same errand instead of charging twice.
+ * The errand being written. The home page box keeps it in storage and hands it
+ * to the customer app, or to /request-errand when there is no customer app. There
+ * it survives the trip through sign-in, and clientRequestId travels with it:
+ * posting again after sign-in returns the same errand instead of charging twice.
  */
 export interface ErrandDraft {
   clientRequestId: string;

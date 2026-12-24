@@ -17,8 +17,9 @@ class Dispute(Basemodel):
         RESOLVED = "resolved", "Resolved"
 
     class Resolution(models.TextChoices):
-        REFUND_CUSTOMER = "refund_customer", "Refund customer"
-        RELEASE_AGENT = "release_agent", "Pay agent"
+        REFUND_CUSTOMER = "refund_customer", "Refund the customer"
+        RELEASE_AGENT = "release_agent", "Pay the runner"
+        SPLIT = "split", "Split it"
 
     errand = models.OneToOneField("errand.Errand", on_delete=models.PROTECT, related_name="dispute")
     opened_by = models.ForeignKey(
@@ -30,6 +31,8 @@ class Dispute(Basemodel):
         max_length=20, choices=Status.choices, default=Status.OPEN, db_index=True
     )
     resolution = models.CharField(max_length=30, choices=Resolution.choices, blank=True)
+    # The part of the price that went back to the customer in a split.
+    refund_pesewas = models.BigIntegerField(null=True, blank=True)
     resolution_note = models.CharField(max_length=1000, blank=True)
     resolved_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"

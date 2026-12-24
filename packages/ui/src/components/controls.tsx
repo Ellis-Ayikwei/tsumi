@@ -1,9 +1,8 @@
 "use client";
 
-import { Star } from "lucide-react";
-
 import { formatGhs, parseGhsToPesewas } from "../lib/money";
 import { cn } from "../lib/utils";
+import { Star } from "./icons";
 
 /** Single-choice pill row. */
 export function ChoiceChips<T extends string>({
@@ -61,8 +60,8 @@ export function AmountInput({
       </label>
       <div
         className={cn(
-          "flex items-baseline gap-2 rounded-2xl border bg-muted/40 px-4 py-3 focus-within:ring-2 focus-within:ring-ring",
-          invalid && "border-destructive"
+          "flex items-baseline gap-2 rounded-lg border-2 border-transparent bg-muted px-4 py-3 transition-colors focus-within:border-primary focus-within:bg-background",
+          invalid && "border-destructive focus-within:border-destructive"
         )}
       >
         <span className="text-lg font-medium text-muted-foreground">GHS</span>
@@ -142,7 +141,7 @@ export function StarRating({ value, onChange }: { value: number; onChange: (star
           onClick={() => onChange(n)}
           className="transition-transform active:scale-90"
         >
-          <Star className={cn("h-10 w-10", n <= value ? "fill-amber-400 text-amber-400" : "text-muted-foreground/40")} />
+          <Star className={cn("h-10 w-10", n <= value ? "text-amber-400" : "text-muted-foreground/30")} />
         </button>
       ))}
     </div>

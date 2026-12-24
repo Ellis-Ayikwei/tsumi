@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api/api_client.dart';
 import '../theme/tokens.dart';
 import 'buttons.dart';
+import 'field.dart';
 
 /// Opens a bottom sheet on the root navigator so it covers the floating tab bar.
 /// The sheet grows with its content, lifts above the keyboard
@@ -174,14 +175,12 @@ class _ConfirmBodyState extends State<_ConfirmBody> {
       children: [
         SheetHeader(title: widget.title, description: widget.description),
         if (widget.fieldLabel != null)
-          TextField(
+          TsumiField(
             controller: _field,
-            maxLines: 3,
+            label: widget.fieldRequired ? widget.fieldLabel! : '${widget.fieldLabel} (optional)',
+            hint: widget.fieldHint,
             minLines: 2,
-            decoration: InputDecoration(
-              labelText: widget.fieldRequired ? widget.fieldLabel : '${widget.fieldLabel} (optional)',
-              hintText: widget.fieldHint,
-            ),
+            maxLines: 3,
           ),
         InlineError(_error),
         const SizedBox(height: 16),

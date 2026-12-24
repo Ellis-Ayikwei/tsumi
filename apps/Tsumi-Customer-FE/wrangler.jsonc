@@ -1,0 +1,20 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "tsumi-customer",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2025-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "binding": "ASSETS",
+    "directory": ".open-next/assets"
+  },
+  "observability": { "enabled": true },
+  "workers_dev": true,
+  // Each environment is its own Worker. NEXT_PUBLIC_* values are inlined by
+  // `next build`, so staging and production are built separately
+  // (see the cf:* scripts in package.json).
+  "env": {
+    "staging": { "name": "tsumi-customer-staging" },
+    "production": { "name": "tsumi-customer" }
+  }
+}

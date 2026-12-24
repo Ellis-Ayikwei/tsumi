@@ -4,11 +4,19 @@ import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState } from "react";
 
-import type { ApiClient } from "../lib/api";
+import { ApiError, type ApiClient } from "../lib/api";
 import type { SessionUser, UserType } from "../lib/types";
 import { Button } from "./button";
+import { RunnerLoader } from "./runner-loader";
+import { ErrorState } from "./states";
 
 const SessionContext = createContext<SessionUser | null>(null);
+
+/** Sign-in page that leads back to where the person is now. */
+function signInPath(): string {
+  const here = window.location.pathname + window.location.search;
+  return here === "/" ? "/login" : `/login?next=${encodeURIComponent(here)}`;
+}
 
 /** The signed-in user. Only valid inside <SessionGate>. */
 export function useSession(): SessionUser {
@@ -38,7 +46,7 @@ export function SessionGate({
   useEffect(() => {
     const present = Boolean(client.tokens.access());
     setHasToken(present);
-    if (!present) router.replace("/login");
+    if (!present) router.replace(signInPath());
   }, [client, router]);
 
   const me = useQuery({
@@ -48,14 +56,25 @@ export function SessionGate({
     retry: false,
   });
 
+  // Only a rejected session goes to login; offline and server errors can be retried here.
+  const rejected = me.error instanceof ApiError && me.error.status === 401;
   useEffect(() => {
-    if (me.isError) router.replace("/login");
-  }, [me.isError, router]);
+    if (rejected) router.replace(signInPath());
+  }, [rejected, router]);
+
+  if (!me.data && me.isError && !rejected) {
+    return (
+      <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-6">
+        <ErrorState error={me.error} onRetry={() => me.refetch()} />
+      </div>
+    );
+  }
 
   if (!me.data) {
     return (
-      <div className="flex min-h-dvh items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-muted border-t-primary" aria-label="Loading" />
+      <div role="status" className="flex min-h-dvh items-center justify-center">
+        <RunnerLoader className="h-24" />
+        <span className="sr-only">Loading</span>
       </div>
     );
   }

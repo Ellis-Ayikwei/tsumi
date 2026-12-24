@@ -40,7 +40,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
               const SizedBox(height: 16),
               Row(
                 children: [
-                  const Icon(Icons.verified_user_rounded, size: 14, color: Colors.white70),
+                  const Icon(TsumiIcons.safe, size: 14, color: Colors.white70),
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text(
@@ -50,7 +50,7 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
                   ),
                   TsumiButton(
                     label: 'Top up',
-                    icon: Icons.add_rounded,
+                    icon: TsumiIcons.plus,
                     small: true,
                     variant: TsumiButtonVariant.light,
                     onPressed: () => showTopUpSheet(context),

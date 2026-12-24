@@ -1,6 +1,5 @@
 "use client";
 
-import { Clock, Crosshair, Loader2, MapPin, Search, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import {
@@ -11,11 +10,12 @@ import {
   type LatLng,
   loadGoogleMaps,
   type Place,
-  type PlacePrediction,
 } from "../lib/maps";
+import { type PlaceSuggestion, usePlaceSearch } from "../lib/place-search";
 import { cn } from "../lib/utils";
 import { Button } from "./button";
 import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "./drawer";
+import { Clock, Crosshair, Loader2, MapPin, Search, X } from "./icons";
 import { Input } from "./input";
 
 const RECENTS_KEY = "tsumi_recent_places";
@@ -34,13 +34,6 @@ function readRecents(): Place[] {
 const samePoint = (a: LatLng, b: LatLng) => Math.abs(a.lat - b.lat) < 1e-5 && Math.abs(a.lng - b.lng) < 1e-5;
 
 const pinnedLabel = ({ lat, lng }: LatLng) => `Pinned location (${lat.toFixed(5)}, ${lng.toFixed(5)})`;
-
-interface Suggestion {
-  id: string;
-  main: string;
-  secondary: string;
-  prediction: PlacePrediction;
-}
 
 /**
  * Uber-style place picker in a bottom sheet: the pin stays in the middle and
@@ -69,7 +62,6 @@ export function LocationPicker({
   const [maps, setMaps] = useState<GoogleMaps | null>(null);
   const [mapsFailed, setMapsFailed] = useState(false);
   const [query, setQuery] = useState("");
-  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [recents, setRecents] = useState<Place[]>([]);
   const [picked, setPicked] = useState<Place | null>(null);
   const [resolving, setResolving] = useState(false);
@@ -80,15 +72,17 @@ export function LocationPicker({
   const mapEl = useRef<HTMLDivElement | null>(null);
   const map = useRef<GMap | null>(null);
   const pickedRef = useRef<Place | null>(null);
-  const sessionToken = useRef<object | null>(null);
-  const searchSeq = useRef(0);
   pickedRef.current = picked;
+  // Matches near the part of the map in view come first.
+  const { suggestions, openSuggestion } = usePlaceSearch(maps, query, () => {
+    const center = map.current?.getCenter();
+    return center ? { lat: center.lat(), lng: center.lng() } : null;
+  });
 
   useEffect(() => {
     if (!open) return;
     setQuery(value?.coords ? "" : (value?.address ?? ""));
     setPicked(value);
-    setSuggestions([]);
     setError(null);
     setRecents(readRecents());
     loadGoogleMaps().then(setMaps, () => setMapsFailed(true));
@@ -166,44 +160,9 @@ export function LocationPicker({
     };
   }, [open, maps]);
 
-  // Places (New) autocomplete, limited to Ghana and biased to the map area.
-  useEffect(() => {
-    const input = query.trim();
-    if (!maps || input.length < 2) {
-      setSuggestions([]);
-      return;
-    }
-    const mine = ++searchSeq.current;
-    const timer = setTimeout(async () => {
-      try {
-        const { AutocompleteSessionToken, AutocompleteSuggestion } = await maps.importLibrary("places");
-        sessionToken.current ??= new AutocompleteSessionToken();
-        const center = map.current?.getCenter();
-        const { suggestions: found } = await AutocompleteSuggestion.fetchAutocompleteSuggestions({
-          input,
-          sessionToken: sessionToken.current,
-          includedRegionCodes: ["gh"],
-          ...(center && { locationBias: { center: { lat: center.lat(), lng: center.lng() }, radius: 30000 } }),
-        });
-        if (mine !== searchSeq.current) return;
-        setSuggestions(
-          found.flatMap(({ placePrediction: p }, i) =>
-            p
-              ? [{ id: `${i}-${p.text.text}`, main: p.mainText?.text ?? p.text.text, secondary: p.secondaryText?.text ?? "", prediction: p }]
-              : []
-          )
-        );
-      } catch {
-        if (mine === searchSeq.current) setSuggestions([]);
-      }
-    }, 250);
-    return () => clearTimeout(timer);
-  }, [query, maps]);
-
   const moveTo = (place: Place) => {
     setPicked(place);
     setQuery("");
-    setSuggestions([]);
     setError(null);
     if (place.coords && map.current) {
       map.current.panTo(place.coords);
@@ -211,13 +170,10 @@ export function LocationPicker({
     }
   };
 
-  const choose = async (s: Suggestion) => {
+  const choose = async (suggestion: PlaceSuggestion) => {
     setResolving(true);
     try {
-      const { place } = await s.prediction.toPlace().fetchFields({ fields: ["location", "formattedAddress"] });
-      sessionToken.current = null; // A session ends when a place is fetched.
-      const coords = place.location ? { lat: place.location.lat(), lng: place.location.lng() } : null;
-      moveTo({ address: s.secondary ? `${s.main}, ${s.secondary}` : s.main, coords });
+      moveTo(await openSuggestion(suggestion));
     } catch {
       setError("Could not open that place. Pick another result or move the pin.");
     } finally {
@@ -286,10 +242,10 @@ export function LocationPicker({
 
         <div className="space-y-3 px-5 py-2">
           <div className="relative">
-            <Search className="absolute left-3 top-3.5 h-5 w-5 text-muted-foreground" aria-hidden />
+            <Search className="absolute left-4 top-4 h-5 w-5 text-muted-foreground" aria-hidden />
             <Input
               aria-label={title}
-              className="h-12 rounded-xl pl-10 pr-10"
+              className="pl-11 pr-11"
               placeholder={typedOnly ? "e.g. East Legon, American House" : "Search a place, street or landmark"}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -300,7 +256,7 @@ export function LocationPicker({
                 type="button"
                 aria-label="Clear search"
                 onClick={() => setQuery("")}
-                className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full hover:bg-accent"
+                className="absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center rounded-full hover:bg-accent"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -357,7 +313,7 @@ export function LocationPicker({
               <div ref={mapEl} className="absolute inset-0" />
               <div className="pointer-events-none absolute inset-0 flex items-center justify-center" aria-hidden>
                 <div className={cn("-mt-10 flex flex-col items-center transition-transform", moving && "-translate-y-2")}>
-                  <MapPin className="h-10 w-10 fill-primary text-primary-foreground drop-shadow-lg" strokeWidth={1.5} />
+                  <MapPin className="h-11 w-11 text-primary drop-shadow-lg" />
                   <span className="h-1.5 w-3 rounded-full bg-black/30" />
                 </div>
               </div>

@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import Link from "next/link";
+import { Logo } from "@tsumi/ui/components/logo";
 import {
   MessageCircle,
   Mail,
@@ -76,7 +77,7 @@ export default function SupportPage() {
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <Link href="/">
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Tsumi</h1>
+              <Logo className="h-5 w-auto text-gray-900 dark:text-white" />
             </Link>
             <Link
               href="/"
@@ -92,9 +93,9 @@ export default function SupportPage() {
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
           {/* Hero */}
           <div className="text-center mb-12">
-            <h2 className="text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-4">
+            <h1 className="text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-4">
               How Can We Help?
-            </h2>
+            </h1>
             <p className="text-gray-600 dark:text-gray-400 max-w-2xl mx-auto mb-8">
               Get quick answers or reach out to our support team. We&apos;re here 24/7 to help you.
             </p>

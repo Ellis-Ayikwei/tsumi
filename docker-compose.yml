@@ -61,25 +61,21 @@ services:
       redis:
         condition: service_healthy
 
-  backend-node:
+  # Chat and calls: the same code as the API, run by the server that holds the open sockets.
+  realtime:
     build:
-      context: ./apps/backend-node
+      context: ./apps/Tsumi-BE
       dockerfile: Dockerfile
-    container_name: tsumi-backend-node
-    command: npm run dev
+    container_name: tsumi-realtime
+    command: uvicorn backend.asgi:application --host 0.0.0.0 --port 8001 --lifespan off --reload
     volumes:
-      - ./apps/backend-node:/app
-      - /app/node_modules
+      - ./apps/Tsumi-BE:/app
     ports:
-      - "3001:3001"
-    environment:
-      - NODE_ENV=development
-      - REDIS_URL=redis://redis:6379
-      - PORT=3001
-      - JWT_SECRET=dev-only-shared-jwt-key
-      - API_URL=http://backend-py:8000
-      - CORS_ORIGINS=http://localhost:3003,http://localhost:3004
+      - "8001:8001"
+    environment: *backend-env
     depends_on:
+      postgres:
+        condition: service_healthy
       redis:
         condition: service_healthy
 
@@ -98,7 +94,7 @@ services:
       redis:
         condition: service_healthy
 
-  # Exactly one beat process: it schedules deposit reconciliation.
+  # Exactly one beat process: it schedules deposit reconciliation and erasing deleted accounts.
   celery-beat:
     build:
       context: ./apps/Tsumi-BE
