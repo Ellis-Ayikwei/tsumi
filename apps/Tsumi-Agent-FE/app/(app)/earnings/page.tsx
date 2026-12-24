@@ -31,14 +31,13 @@ import type { LedgerEntry, Page, WalletSummary, Withdrawal } from "@tsumi/ui/lib
 
 import { api } from "@/lib/client";
 
-const MIN_WITHDRAWAL_PESEWAS = 1000;
 const NETWORKS = [
   { value: "mtn", label: "MTN MoMo" },
   { value: "telecel", label: "Telecel Cash" },
   { value: "airteltigo", label: "AirtelTigo" },
 ] as const;
 
-function WithdrawSheet({ balancePesewas }: { balancePesewas: number }) {
+function WithdrawSheet({ balancePesewas, minPesewas }: { balancePesewas: number; minPesewas: number }) {
   const user = useSession();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -49,7 +48,7 @@ function WithdrawSheet({ balancePesewas }: { balancePesewas: number }) {
   const [busy, setBusy] = useState(false);
   const pesewas = parseGhsToPesewas(amount);
   const tooMuch = pesewas !== null && pesewas > balancePesewas;
-  const tooLittle = pesewas !== null && pesewas > 0 && pesewas < MIN_WITHDRAWAL_PESEWAS;
+  const tooLittle = pesewas !== null && pesewas > 0 && pesewas < minPesewas;
 
   async function submit() {
     setBusy(true);
@@ -81,7 +80,7 @@ function WithdrawSheet({ balancePesewas }: { balancePesewas: number }) {
       }}
     >
       <DrawerTrigger asChild>
-        <Button size="sm" className="rounded-full bg-white text-neutral-900 hover:bg-white/90" disabled={balancePesewas < MIN_WITHDRAWAL_PESEWAS}>
+        <Button size="sm" className="rounded-full bg-white text-neutral-900 hover:bg-white/90" disabled={!balancePesewas || balancePesewas < minPesewas}>
           <ArrowUpRight /> Withdraw
         </Button>
       </DrawerTrigger>
@@ -93,7 +92,7 @@ function WithdrawSheet({ balancePesewas }: { balancePesewas: number }) {
         <div className="space-y-4 px-5 py-2">
           <AmountInput id="withdraw-amount" value={amount} onChange={setAmount} />
           {tooMuch && <p className="text-sm text-destructive">That&apos;s more than your balance of {formatGhs(balancePesewas)}.</p>}
-          {tooLittle && <p className="text-sm text-destructive">The minimum withdrawal is {formatGhs(MIN_WITHDRAWAL_PESEWAS)}.</p>}
+          {tooLittle && <p className="text-sm text-destructive">The minimum withdrawal is {formatGhs(minPesewas)}.</p>}
           <ChoiceChips label="Network" value={network} onChange={setNetwork} options={[...NETWORKS]} />
           <div className="grid gap-1.5">
             <Label htmlFor="momo">MoMo number</Label>
@@ -137,7 +136,7 @@ export default function EarningsPage() {
                 ? `${formatGhs(wallet.data.pending_withdrawals_pesewas)} on its way to MoMo`
                 : "Payouts land here when customers confirm"}
             </p>
-            <WithdrawSheet balancePesewas={balance} />
+            <WithdrawSheet balancePesewas={balance} minPesewas={wallet.data?.min_withdrawal_pesewas ?? 0} />
           </div>
         </section>
 

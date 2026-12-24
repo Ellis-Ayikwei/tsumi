@@ -6,6 +6,7 @@ import runnerNight from "@tsumi/ui/images/runner-night.webp";
 import { HomeErrandForm } from "@/components/home-errand-form";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { postErrandHref, signInHref } from "@/lib/app-links";
+import { type Fee, getFee, runnerPoints } from "@/lib/fee";
 
 import errandDelivery from "./errand-delivery.webp";
 import errandPickup from "./errand-pickup.webp";
@@ -15,14 +16,12 @@ import styles from "./home.module.css";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 
-// Example errand shown in the ticket. Fee split follows the platform rule:
-// 15% of the price, floored, and the runner gets the rest (4500 -> 675 + 3825).
+// Example errand shown in the ticket.
 const EXAMPLE = {
   title: "Buy medicine at the pharmacy",
   route: "Osu to Airport Residential",
   price: "GHS 45.00",
-  runnerGets: "GHS 38.25",
-  fee: "GHS 6.75",
+  pricePesewas: 4500,
 };
 
 const TICKET_STEPS: { label: string; state: "done" | "now" | "next" }[] = [
@@ -32,7 +31,7 @@ const TICKET_STEPS: { label: string; state: "done" | "now" | "next" }[] = [
   { label: "You confirm, runner is paid", state: "next" },
 ];
 
-const HOW = [
+const how = (fee: Fee) => [
   {
     title: "You post the errand",
     body: "Say what you need and where, set your price and pay. The money moves into TsumiSafe, not to the runner.",
@@ -47,7 +46,7 @@ const HOW = [
   },
   {
     title: "You confirm, they get paid",
-    body: `The runner receives your price minus Tsumi's 15% fee. On a ${EXAMPLE.price} errand, that is ${EXAMPLE.runnerGets} to the runner.`,
+    body: `The runner receives your price minus Tsumi's ${fee.percent} fee. On a ${EXAMPLE.price} errand, that is ${fee.split(EXAMPLE.pricePesewas).runner} to the runner.`,
   },
 ];
 
@@ -78,21 +77,14 @@ const ERRANDS = [
   },
 ];
 
-const RUNNER_POINTS = [
-  "Keep 85% of every errand price. You see exactly what you'll earn before you accept.",
-  "Withdraw your earnings to your mobile money number.",
-  "Take up to three errands at a time and choose the ones that fit your route.",
-  "Get verified once: upload your ID and a selfie, and our team reviews them.",
-];
-
-const QUESTIONS = [
+const questions = (fee: Fee) => [
   {
     q: "Who holds my money?",
     a: "TsumiSafe, Tsumi's escrow. Your payment stays there from the moment you post until you confirm the errand is done, cancel it, or support settles a reported problem.",
   },
   {
     q: "What does it cost?",
-    a: "You set the price of each errand. Tsumi's 15% fee comes out of that price, so you pay exactly what you set and nothing more.",
+    a: `You set the price of each errand. Tsumi's ${fee.percent} fee comes out of that price, so you pay exactly what you set and nothing more.`,
   },
   {
     q: "How are runners checked?",
@@ -132,7 +124,10 @@ const jsonLd = {
 const brandButton =
   "inline-flex items-center justify-center rounded-xl bg-[var(--brand)] font-semibold text-[var(--brand-fg)] transition-colors hover:bg-[var(--brand-ink)]";
 
-export default function Home() {
+export default async function Home() {
+  const fee = await getFee();
+  const example = fee.split(EXAMPLE.pricePesewas);
+
   return (
     <div className={`${styles.page} min-h-screen`}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
@@ -240,9 +235,9 @@ export default function Home() {
 
                   <dl className={`${styles.money} mt-5 grid grid-cols-2 gap-y-1 rounded-xl bg-[var(--field)] px-4 py-3 text-sm`}>
                     <dt className="text-[var(--muted)]">Runner receives</dt>
-                    <dd className="text-right font-medium">{EXAMPLE.runnerGets}</dd>
-                    <dt className="text-[var(--muted)]">Tsumi fee (15%)</dt>
-                    <dd className="text-right font-medium">{EXAMPLE.fee}</dd>
+                    <dd className="text-right font-medium">{example.runner}</dd>
+                    <dt className="text-[var(--muted)]">Tsumi fee ({fee.percent})</dt>
+                    <dd className="text-right font-medium">{example.fee}</dd>
                   </dl>
                 </div>
               </figure>
@@ -255,7 +250,7 @@ export default function Home() {
               </div>
             </div>
             <ol className="divide-y divide-[var(--line)] self-start border-y border-[var(--line)] lg:col-span-6 lg:col-start-7">
-              {HOW.map((step, i) => (
+              {how(fee).map((step, i) => (
                 <li key={step.title} className="grid grid-cols-[3rem_1fr] gap-2 py-7">
                   <span className={`${styles.title} ${styles.money} text-[var(--brand)]`} aria-hidden>
                     {i + 1}
@@ -308,7 +303,7 @@ export default function Home() {
               </Link>
             </div>
             <ul className="divide-y divide-white/15 border-y border-white/15 lg:col-span-6 lg:col-start-7">
-              {RUNNER_POINTS.map((point) => (
+              {runnerPoints(fee).map((point) => (
                 <li key={point} className={`${styles.body} py-5 opacity-85`}>
                   {point}
                 </li>
@@ -330,7 +325,7 @@ export default function Home() {
         <section id="questions" className="mx-auto grid max-w-6xl gap-10 px-5 py-20 lg:grid-cols-12">
           <h2 className={`${styles.title} lg:col-span-4`}>Before your first errand</h2>
           <div className="divide-y divide-[var(--line)] border-y border-[var(--line)] lg:col-span-7 lg:col-start-6">
-            {QUESTIONS.map(({ q, a }) => (
+            {questions(fee).map(({ q, a }) => (
               <details key={q} className="group py-5">
                 <summary className={`${styles.headline} flex min-h-11 cursor-pointer list-none items-center justify-between gap-4`}>
                   {q}

@@ -30,7 +30,7 @@ export default function TermsPage() {
     {
       title: "5. Payment Terms",
       content:
-        "Customers agree to pay all fees associated with errands. Payment is processed through TsumiSafe Escrow and held until errand completion. Platform fees range from 8-15% depending on user tier. All payments are in Ghana Cedis (GHS). Runners receive payouts after successful errand completion.",
+        "Customers agree to pay all fees associated with errands. Payment is processed through TsumiSafe Escrow and held until errand completion. Tsumi's fee is part of the errand price and is shown on our pricing page. All payments are in Ghana Cedis (GHS). Runners receive payouts after successful errand completion.",
     },
     {
       title: "6. TsumiSafe Escrow",

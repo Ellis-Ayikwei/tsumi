@@ -137,6 +137,12 @@ export interface WalletSummary {
   balance_pesewas: number;
   held_in_escrow_pesewas: number;
   pending_withdrawals_pesewas: number;
+  // What the API accepts now. Owners change these in the admin.
+  min_deposit_pesewas: number;
+  max_deposit_pesewas: number;
+  min_withdrawal_pesewas: number;
+  // Why no errand can be posted right now. Null when it can.
+  errands_paused: string | null;
 }
 
 export interface LedgerEntry {

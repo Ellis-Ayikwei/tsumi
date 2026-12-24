@@ -1,6 +1,6 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -15,7 +15,16 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@tsumi/ui/components/drawer";
-import { ArrowLeft, ChevronDown, ChevronRight, ChevronUp, Plus, ShieldCheck, X } from "@tsumi/ui/components/icons";
+import {
+  ArrowLeft,
+  ChevronDown,
+  ChevronRight,
+  ChevronUp,
+  Clock,
+  Plus,
+  ShieldCheck,
+  X,
+} from "@tsumi/ui/components/icons";
 import { Input } from "@tsumi/ui/components/input";
 import { Label } from "@tsumi/ui/components/label";
 import { LocationPicker } from "@tsumi/ui/components/location-picker";
@@ -23,7 +32,7 @@ import { StopMarker } from "@tsumi/ui/components/stop-marker";
 import { Textarea } from "@tsumi/ui/components/textarea";
 import { ApiError } from "@tsumi/ui/lib/api";
 import { formatGhs, parseGhsToPesewas } from "@tsumi/ui/lib/money";
-import type { Errand, ErrandType } from "@tsumi/ui/lib/types";
+import type { Errand, ErrandType, WalletSummary } from "@tsumi/ui/lib/types";
 import { cn } from "@tsumi/ui/lib/utils";
 
 import { api } from "@/lib/client";
@@ -41,7 +50,6 @@ import { ERRAND_TYPES } from "./errand-meta";
 import { TopUpSheet } from "./topup-sheet";
 
 const STEPS = ["What", "Where", "Price"] as const;
-const MIN_TOPUP_PESEWAS = 500;
 
 const TITLE_PLACEHOLDER: Record<ErrandType, string> = {
   delivery: "Deliver a parcel to my sister",
@@ -82,6 +90,7 @@ export function NewErrandSheet({
   const [picking, setPicking] = useState<string | null>(null); // stop id
   const [stopError, setStopError] = useState<{ id: string; text: string } | null>(null);
   const [noteOpen, setNoteOpen] = useState<string[]>([]);
+  const wallet = useQuery({ queryKey: ["wallet"], queryFn: () => api<WalletSummary>("/wallet/"), enabled: open });
 
   useEffect(() => {
     if (!open) return;
@@ -108,6 +117,7 @@ export function NewErrandSheet({
   // One pickup then one drop-off is the simple two-row view.
   const simple = draft.stops.length === 2 && draft.stops[0].kind === "pickup" && draft.stops[1].kind === "dropoff";
   const pickingStop = draft.stops.find((st) => st.id === picking);
+  const paused = wallet.data?.errands_paused;
   const setStops = (stops: DraftStop[]) => {
     setStopError(null);
     setError(null);
@@ -167,7 +177,8 @@ export function NewErrandSheet({
       router.push(`/errands/${errand.id}`);
     } catch (err) {
       if (err instanceof ApiError && err.code === "insufficient_funds") {
-        setShortfall(Math.max(Number(err.meta.shortfall_pesewas), MIN_TOPUP_PESEWAS));
+        // The top up covers what is missing, and is never less than the smallest one allowed.
+        setShortfall(Math.max(Number(err.meta.shortfall_pesewas), wallet.data?.min_deposit_pesewas ?? 0));
       }
       const field = err instanceof ApiError ? err.details[0]?.field : undefined;
       if (field === "price_pesewas") setStep(2);
@@ -213,6 +224,12 @@ export function NewErrandSheet({
           </DrawerHeader>
 
           <div className="space-y-4 px-5 py-3">
+            {paused && (
+              <p role="status" className="flex gap-3 rounded-2xl bg-muted p-4 text-sm">
+                <Clock className="h-5 w-5 shrink-0" aria-hidden />
+                {paused}
+              </p>
+            )}
             {step === 0 && (
               <>
                 <ChoiceChips
@@ -464,11 +481,11 @@ export function NewErrandSheet({
 
           <DrawerFooter>
             {step < STEPS.length - 1 ? (
-              <Button size="xl" disabled={!stepValid} onClick={() => setStep(step + 1)}>
+              <Button size="xl" disabled={!stepValid || Boolean(paused)} onClick={() => setStep(step + 1)}>
                 Continue
               </Button>
             ) : (
-              <Button size="xl" disabled={!stepValid || busy} onClick={post}>
+              <Button size="xl" disabled={!stepValid || busy || Boolean(paused)} onClick={post}>
                 {busy ? "Posting..." : pricePesewas ? `Post errand for ${formatGhs(pricePesewas)}` : "Post errand"}
               </Button>
             )}

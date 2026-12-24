@@ -49,7 +49,7 @@ export default function FAQPage() {
         },
         {
           q: "What are the platform fees?",
-          a: "Standard users pay 15% platform fee. Tsumi Plus members pay 10%. Business accounts have custom rates. There are no hidden fees.",
+          a: "Tsumi's fee comes out of the price you set, so you pay exactly that price and nothing more. Our pricing page shows the fee and what the runner gets.",
         },
         {
           q: "Can I get a refund?",
@@ -70,7 +70,7 @@ export default function FAQPage() {
         },
         {
           q: "How much can I earn as a runner?",
-          a: "Top runners earn GHS 3,000-5,000+ per month. Earnings depend on errands completed, time spent, and performance. You keep 85-92% of each errand fee depending on your tier.",
+          a: "Top runners earn GHS 3,000-5,000+ per month. Earnings depend on errands completed, time spent, and performance. You see exactly what you'll earn before you accept an errand.",
         },
         {
           q: "When do I get paid?",

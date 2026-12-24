@@ -3,28 +3,26 @@ import Link from "next/link";
 import { Logo } from "@tsumi/ui/components/logo";
 
 import { ThemeToggle } from "@/components/theme-toggle";
+import { getFee, runnerPoints } from "@/lib/fee";
 
 import styles from "../home.module.css";
 
-export const metadata: Metadata = {
-  title: "Become a runner",
-  description:
-    "Run errands on your own time in Ghana. Keep 85% of every errand price and withdraw to mobile money.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { runnerPercent } = await getFee();
+  return {
+    title: "Become a runner",
+    description: `Run errands on your own time in Ghana. Keep ${runnerPercent} of every errand price and withdraw to mobile money.`,
+  };
+}
 
 const agentApp = process.env.NEXT_PUBLIC_AGENT_APP_URL;
-
-const POINTS = [
-  "Keep 85% of every errand price. You see exactly what you'll earn before you accept.",
-  "Withdraw your earnings to your mobile money number.",
-  "Take up to three errands at a time and choose the ones that fit your route.",
-  "Get verified once: upload your ID and a selfie, and our team reviews them.",
-];
 
 const brandButton =
   "inline-flex h-12 items-center justify-center whitespace-nowrap rounded-xl bg-[var(--brand)] px-6 font-semibold text-[var(--brand-fg)] transition-colors hover:bg-[var(--brand-ink)]";
 
-export default function BecomeARunnerPage() {
+export default async function BecomeARunnerPage() {
+  const fee = await getFee();
+
   return (
     <div className={`${styles.page} min-h-screen`}>
       <header className={`${styles.header} sticky top-0 z-40 border-b border-[var(--line)] backdrop-blur-md`}>
@@ -65,7 +63,7 @@ export default function BecomeARunnerPage() {
           )}
         </div>
         <ul className="divide-y divide-[var(--line)] border-y border-[var(--line)] lg:col-span-5 lg:col-start-8">
-          {POINTS.map((point) => (
+          {runnerPoints(fee).map((point) => (
             <li key={point} className={`${styles.body} py-5`}>
               {point}
             </li>

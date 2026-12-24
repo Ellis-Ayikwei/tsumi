@@ -8,8 +8,6 @@ import '../draft.dart';
 import '../widgets/errand_types.dart';
 import 'topup_sheet.dart';
 
-const _minTopUpPesewas = 500;
-
 // One tap fills the title for the most common errands of each type.
 const _titleSuggestions = {
   'delivery': ['Deliver a parcel', 'Send documents', 'Deliver food'],
@@ -203,7 +201,9 @@ class _NewErrandBodyState extends ConsumerState<_NewErrandBody> {
         _error = e.message;
         if (e.firstField == 'stops') _step = 1;
         if (e.code == 'insufficient_funds') {
-          _shortfall = max((e.meta['shortfall_pesewas'] as num?)?.toInt() ?? 0, _minTopUpPesewas);
+          // The top up covers what is missing, and is never less than the smallest one allowed.
+          final missing = (e.meta['shortfall_pesewas'] as num?)?.toInt() ?? 0;
+          _shortfall = max(missing, ref.read(walletProvider).valueOrNull?.minDepositPesewas ?? 0);
         }
         if (e.firstField == 'price_pesewas') _step = 2;
       });
@@ -222,6 +222,8 @@ class _NewErrandBodyState extends ConsumerState<_NewErrandBody> {
 
   @override
   Widget build(BuildContext context) {
+    // Also keeps the wallet loaded for _post, which reads the smallest top up from it.
+    final paused = ref.watch(walletProvider).valueOrNull?.errandsPaused;
     final c = TsumiColors.of(context);
     const titles = ['What do you need?', 'Where should we go?', 'Set your price'];
     return Column(
@@ -256,6 +258,20 @@ class _NewErrandBodyState extends ConsumerState<_NewErrandBody> {
           ],
         ),
         const SizedBox(height: 20),
+        if (paused != null)
+          Container(
+            margin: const EdgeInsets.only(bottom: 16),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(color: c.muted, borderRadius: BorderRadius.circular(16)),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(TsumiIcons.clock, size: 20),
+                const SizedBox(width: 10),
+                Expanded(child: Text(paused)),
+              ],
+            ),
+          ),
         AnimatedSwitcher(
           duration: const Duration(milliseconds: 220),
           child: KeyedSubtree(key: ValueKey(_step), child: _stepBody(c)),
@@ -286,12 +302,12 @@ class _NewErrandBodyState extends ConsumerState<_NewErrandBody> {
           ),
         const SizedBox(height: 20),
         if (_step < 2)
-          TsumiButton(label: 'Continue', onPressed: _stepValid ? _continue : null)
+          TsumiButton(label: 'Continue', onPressed: _stepValid && paused == null ? _continue : null)
         else
           TsumiButton(
             label: _pricePesewas != null && _pricePesewas! > 0 ? 'Post errand for ${formatGhs(_pricePesewas!)}' : 'Post errand',
             busy: _busy,
-            onPressed: _stepValid ? _post : null,
+            onPressed: _stepValid && paused == null ? _post : null,
           ),
       ],
     );

@@ -4,6 +4,7 @@ import { Logo } from "@tsumi/ui/components/logo";
 
 import { ThemeToggle } from "@/components/theme-toggle";
 import { postErrandHref } from "@/lib/app-links";
+import { type Fee, getFee } from "@/lib/fee";
 import { getPublicStats, type PublicStats } from "@/lib/stats";
 
 import styles from "../home.module.css";
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/about" },
 };
 
-const PRINCIPLES = [
+const principles = (fee: Fee) => [
   {
     title: "Runners are checked",
     body: "Every runner sends us their ID and a selfie, and our team reviews them before they can take an errand.",
@@ -25,7 +26,7 @@ const PRINCIPLES = [
   },
   {
     title: "Runners know their pay",
-    body: "They keep 85% of the price you set, and see the exact amount before they accept.",
+    body: `They keep ${fee.runnerPercent} of the price you set, and see the exact amount before they accept.`,
   },
 ];
 
@@ -46,7 +47,7 @@ function figures(stats: PublicStats) {
 }
 
 export default async function AboutPage() {
-  const stats = await getPublicStats();
+  const [stats, fee] = await Promise.all([getPublicStats(), getFee()]);
   const shown = stats ? figures(stats) : [];
 
   return (
@@ -84,7 +85,7 @@ export default async function AboutPage() {
         <section aria-labelledby="how" className="mt-20">
           <h2 id="how" className={styles.title}>What we promise</h2>
           <dl className="mt-8 grid gap-x-12 lg:grid-cols-3">
-            {PRINCIPLES.map(({ title, body }) => (
+            {principles(fee).map(({ title, body }) => (
               <div key={title} className="border-t border-[var(--line)] py-6">
                 <dt className={styles.headline}>{title}</dt>
                 <dd className={`${styles.body} mt-1.5 text-[var(--muted)]`}>{body}</dd>

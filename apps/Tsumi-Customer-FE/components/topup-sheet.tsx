@@ -18,8 +18,6 @@ import type { Deposit } from "@tsumi/ui/lib/types";
 
 import { api } from "@/lib/client";
 
-const MIN_TOPUP_PESEWAS = 500;
-
 /** Top up via Paystack (MoMo or card). The page leaves for Paystack's checkout and comes back to /wallet/topup. */
 export function TopUpSheet({
   open,
@@ -38,10 +36,6 @@ export function TopUpSheet({
   const pesewas = parseGhsToPesewas(amount);
 
   async function pay() {
-    if (!pesewas || pesewas < MIN_TOPUP_PESEWAS) {
-      setError(`The smallest top up is ${formatGhs(MIN_TOPUP_PESEWAS)}.`);
-      return;
-    }
     setBusy(true);
     setError(null);
     try {

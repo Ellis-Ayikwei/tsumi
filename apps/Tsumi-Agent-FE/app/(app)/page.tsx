@@ -36,20 +36,22 @@ function JobSheet({ job, onClose }: { job: Errand | null; onClose: () => void })
     if (!job) return;
     setBusy(true);
     try {
-      await api(`/errands/${job.id}/accept/`, { method: "POST" });
+      await api(`/errands/${job.id}/accept/`, {
+        method: "POST",
+        // What the sheet says they earn. If it is less by now, the API refuses and says so.
+        body: { agent_payout_pesewas: job.agent_payout_pesewas },
+      });
       queryClient.invalidateQueries({ queryKey: ["jobs"] });
       toast.success("Job accepted. Head to the pickup.");
       router.push(`/jobs/${job.id}`);
     } catch (err) {
-      const taken = err instanceof ApiError && (err.status === 409 || err.status === 404);
+      const gone = err instanceof ApiError && err.status === 404;
       toast.error(
-        taken && err.message.includes("active errands")
-          ? err.message
-          : taken
-            ? "Another runner took this job."
-            : err instanceof ApiError
-              ? err.message
-              : "Could not accept. Try again."
+        gone
+          ? "Another runner took this job."
+          : err instanceof ApiError
+            ? err.message
+            : "Could not accept. Try again."
       );
       queryClient.invalidateQueries({ queryKey: ["jobs"] });
       onClose();

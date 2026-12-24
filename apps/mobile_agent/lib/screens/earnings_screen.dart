@@ -3,8 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:tsumi_kit/tsumi_kit.dart';
 
-const _minWithdrawalPesewas = 1000;
-
 final _withdrawalsProvider = FutureProvider.autoDispose<Paged<Withdrawal>>((ref) async =>
     Paged.fromJson(await ref.watch(apiProvider).get('/wallet/withdrawals/?page_size=5') as Json, Withdrawal.fromJson));
 
@@ -24,6 +22,7 @@ class _EarningsScreenState extends ConsumerState<EarningsScreen> {
     final wallet = ref.watch(walletProvider);
     final balance = wallet.valueOrNull?.balancePesewas ?? 0;
     final pending = wallet.valueOrNull?.pendingWithdrawalsPesewas ?? 0;
+    final minWithdrawal = wallet.valueOrNull?.minWithdrawalPesewas ?? 0;
     final withdrawals = ref.watch(_withdrawalsProvider).valueOrNull?.results ?? const <Withdrawal>[];
 
     return TsumiPage(
@@ -59,10 +58,13 @@ class _EarningsScreenState extends ConsumerState<EarningsScreen> {
                     icon: TsumiIcons.moneyOut,
                     small: true,
                     variant: TsumiButtonVariant.light,
-                    onPressed: balance < _minWithdrawalPesewas
+                    onPressed: balance == 0 || balance < minWithdrawal
                         ? null
                         : () async {
-                            final ok = await showTsumiSheet<bool>(context, builder: (_) => _WithdrawBody(balancePesewas: balance));
+                            final ok = await showTsumiSheet<bool>(
+                              context,
+                              builder: (_) => _WithdrawBody(balancePesewas: balance, minPesewas: minWithdrawal),
+                            );
                             if ((ok ?? false) && context.mounted) {
                               showToast(context, 'Withdrawal requested. Tsumi pays out to your MoMo shortly.');
                             }
@@ -123,9 +125,10 @@ class _EarningsScreenState extends ConsumerState<EarningsScreen> {
 }
 
 class _WithdrawBody extends ConsumerStatefulWidget {
-  const _WithdrawBody({required this.balancePesewas});
+  const _WithdrawBody({required this.balancePesewas, required this.minPesewas});
 
   final int balancePesewas;
+  final int minPesewas;
 
   @override
   ConsumerState<_WithdrawBody> createState() => _WithdrawBodyState();
@@ -179,11 +182,11 @@ class _WithdrawBodyState extends ConsumerState<_WithdrawBody> {
   Widget build(BuildContext context) {
     final pesewas = parseGhsToPesewas(_amount.text);
     final tooMuch = pesewas != null && pesewas > widget.balancePesewas;
-    final tooLittle = pesewas != null && pesewas > 0 && pesewas < _minWithdrawalPesewas;
+    final tooLittle = pesewas != null && pesewas > 0 && pesewas < widget.minPesewas;
     final problem = tooMuch
         ? "That's more than your balance of ${formatGhs(widget.balancePesewas)}."
         : tooLittle
-            ? 'The minimum withdrawal is ${formatGhs(_minWithdrawalPesewas)}.'
+            ? 'The minimum withdrawal is ${formatGhs(widget.minPesewas)}.'
             : null;
     final canSubmit = pesewas != null && pesewas > 0 && problem == null && _momo.text.trim().isNotEmpty;
     return Column(

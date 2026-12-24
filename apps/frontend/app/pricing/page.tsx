@@ -4,21 +4,20 @@ import { Logo } from "@tsumi/ui/components/logo";
 
 import { ThemeToggle } from "@/components/theme-toggle";
 import { postErrandHref } from "@/lib/app-links";
+import { getFee } from "@/lib/fee";
 
 import styles from "../home.module.css";
 
-export const metadata: Metadata = {
-  title: "Pricing",
-  description: "You set the price of each errand. Tsumi's 15% fee comes out of that price and the runner keeps 85%.",
-  alternates: { canonical: "/pricing" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { percent, runnerPercent } = await getFee();
+  return {
+    title: "Pricing",
+    description: `You set the price of each errand. Tsumi's ${percent} fee comes out of that price and the runner keeps ${runnerPercent}.`,
+    alternates: { canonical: "/pricing" },
+  };
+}
 
-// Fee split follows the platform rule: 15% of the price, and the runner gets the rest.
-const EXAMPLES = [
-  { price: "GHS 20.00", fee: "GHS 3.00", runner: "GHS 17.00" },
-  { price: "GHS 45.00", fee: "GHS 6.75", runner: "GHS 38.25" },
-  { price: "GHS 100.00", fee: "GHS 15.00", runner: "GHS 85.00" },
-];
+const EXAMPLE_PRICES_PESEWAS = [2000, 4500, 10_000];
 
 const QUESTIONS = [
   {
@@ -39,7 +38,9 @@ const QUESTIONS = [
   },
 ];
 
-export default function PricingPage() {
+export default async function PricingPage() {
+  const fee = await getFee();
+
   return (
     <div className={`${styles.page} min-h-screen`}>
       <header className={`${styles.header} sticky top-0 z-40 border-b border-[var(--line)] backdrop-blur-md`}>
@@ -56,7 +57,7 @@ export default function PricingPage() {
           <div className="lg:col-span-5">
             <h1 className={styles.display}>You set the price</h1>
             <p className={`${styles.body} mt-6 max-w-md text-[var(--muted)]`}>
-              Tsumi&apos;s 15% fee comes out of the price you set. The runner keeps the other 85%.
+              Tsumi&apos;s {fee.percent} fee comes out of the price you set. The runner keeps the other {fee.runnerPercent}.
             </p>
             <a
               href={postErrandHref}
@@ -75,7 +76,7 @@ export default function PricingPage() {
               </tr>
             </thead>
             <tbody>
-              {EXAMPLES.map((example) => (
+              {EXAMPLE_PRICES_PESEWAS.map(fee.split).map((example) => (
                 <tr key={example.price} className="border-b border-[var(--line)]">
                   <td className="whitespace-nowrap py-5 pr-3 font-semibold">{example.price}</td>
                   <td className="whitespace-nowrap py-5 pr-3 text-[var(--muted)]">{example.fee}</td>

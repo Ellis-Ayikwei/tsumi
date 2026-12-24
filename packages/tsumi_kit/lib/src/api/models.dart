@@ -186,11 +186,21 @@ class WalletSummary {
   WalletSummary.fromJson(Json j)
       : balancePesewas = _int(j['balance_pesewas']),
         heldInEscrowPesewas = _int(j['held_in_escrow_pesewas']),
-        pendingWithdrawalsPesewas = _int(j['pending_withdrawals_pesewas']);
+        pendingWithdrawalsPesewas = _int(j['pending_withdrawals_pesewas']),
+        minDepositPesewas = _int(j['min_deposit_pesewas']),
+        minWithdrawalPesewas = _int(j['min_withdrawal_pesewas']),
+        errandsPaused = j['errands_paused'] as String?;
 
   final int balancePesewas;
   final int heldInEscrowPesewas;
   final int pendingWithdrawalsPesewas;
+
+  /// What the API accepts now. Owners change these in the admin.
+  final int minDepositPesewas;
+  final int minWithdrawalPesewas;
+
+  /// Why no errand can be posted right now. Null when it can.
+  final String? errandsPaused;
 }
 
 class LedgerEntry {

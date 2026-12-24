@@ -4,8 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:tsumi_kit/tsumi_kit.dart';
 
-const _minTopUpPesewas = 500;
-
 /// Top up via Paystack (MoMo or card). Returns true once the money is in the wallet.
 Future<bool> showTopUpSheet(BuildContext context, {int? initialPesewas}) async {
   final deposit = await showTsumiSheet<Deposit>(context, builder: (_) => _AmountBody(initialPesewas: initialPesewas));
@@ -39,10 +37,6 @@ class _AmountBodyState extends ConsumerState<_AmountBody> {
   }
 
   Future<void> _pay(int pesewas) async {
-    if (pesewas < _minTopUpPesewas) {
-      setState(() => _error = 'The smallest top up is ${formatGhs(_minTopUpPesewas)}.');
-      return;
-    }
     setState(() {
       _busy = true;
       _error = null;

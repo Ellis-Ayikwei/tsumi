@@ -162,15 +162,16 @@ class _JobPreviewState extends ConsumerState<_JobPreview> {
     final api = ref.read(apiProvider);
     // The sheet can be swiped away mid-request: after that, ref and navigator are off limits.
     try {
-      await api.post('/errands/${widget.job.id}/accept/');
+      // What the sheet says they earn. If it is less by now, the API refuses and says so.
+      await api.post('/errands/${widget.job.id}/accept/', {'agent_payout_pesewas': widget.job.agentPayoutPesewas});
       if (!mounted) return;
       invalidateErrandData(ref);
       navigator.pop();
       router.push('/jobs/${widget.job.id}');
     } catch (e) {
       if (!mounted) return;
-      final taken = e is ApiError && (e.status == 409 || e.status == 404) && !e.message.contains('active errands');
-      showToast(context, taken ? 'Another runner took this job.' : errorMessage(e), error: true);
+      final gone = e is ApiError && e.status == 404;
+      showToast(context, gone ? 'Another runner took this job.' : errorMessage(e), error: true);
       if (e is ApiError) {
         ref.invalidate(errandsProvider(availableQuery));
         navigator.pop();
