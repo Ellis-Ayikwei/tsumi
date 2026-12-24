@@ -23,12 +23,14 @@ interface Field {
   required?: boolean;
   multiline?: boolean;
   defaultValue?: string;
+  maxLength?: number;
 }
 
 /**
  * Confirmation for irreversible actions (money moves, suspensions, KYC decisions).
  * Optionally collects one text value (a reason or a payout reference) and shows
  * the API's error inline so the admin can fix it without losing the dialog.
+ * Other fields go in `children`, and `ready` says whether they are filled in.
  */
 export function ConfirmDialog({
   trigger,
@@ -37,6 +39,8 @@ export function ConfirmDialog({
   confirmLabel,
   confirmVariant = "default",
   field,
+  children,
+  ready = true,
   onConfirm,
 }: {
   trigger: React.ReactNode;
@@ -45,6 +49,8 @@ export function ConfirmDialog({
   confirmLabel: string;
   confirmVariant?: ButtonProps["variant"];
   field?: Field;
+  children?: React.ReactNode;
+  ready?: boolean;
   onConfirm: (value: string) => Promise<unknown>;
 }) {
   const [open, setOpen] = useState(false);
@@ -52,7 +58,7 @@ export function ConfirmDialog({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const missing = Boolean(field?.required && !value.trim());
+  const missing = !ready || Boolean(field?.required && !value.trim());
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -80,13 +86,14 @@ export function ConfirmDialog({
     >
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent>
-        <form onSubmit={submit} className="grid gap-4">
+        <form onSubmit={submit} className="grid grid-cols-1 gap-4">
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
             <DialogDescription asChild>
               <div>{description}</div>
             </DialogDescription>
           </DialogHeader>
+          {children}
           {field && (
             <div className="grid gap-2">
               <Label htmlFor="confirm-field">
@@ -96,17 +103,19 @@ export function ConfirmDialog({
               {field.multiline ? (
                 <Textarea
                   id="confirm-field"
-                  autoFocus
+                  autoFocus={!children}
                   value={value}
                   placeholder={field.placeholder}
+                  maxLength={field.maxLength}
                   onChange={(e) => setValue(e.target.value)}
                 />
               ) : (
                 <Input
                   id="confirm-field"
-                  autoFocus
+                  autoFocus={!children}
                   value={value}
                   placeholder={field.placeholder}
+                  maxLength={field.maxLength}
                   onChange={(e) => setValue(e.target.value)}
                 />
               )}

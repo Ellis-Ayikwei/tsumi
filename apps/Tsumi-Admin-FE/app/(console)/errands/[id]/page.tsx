@@ -1,157 +1,240 @@
 "use client";
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
+import { MessageSquare, Phone } from "lucide-react";
 import { use } from "react";
-import { toast } from "sonner";
+import { ENTRY_LABELS } from "@tsumi/ui/lib/types";
 
-import { ConfirmDialog } from "@/components/confirm-dialog";
+import { StaffNotes } from "@/components/activity";
+import { MessageDialog } from "@/components/message-dialog";
 import { PageHeader } from "@/components/page-header";
+import { PersonLink } from "@/components/person-link";
+import { ReviewItem } from "@/components/reviews";
 import { ErrorState, LoadingRows } from "@/components/states";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useCan } from "@/lib/access";
 import { api } from "@/lib/api";
+import { canStillChange, ERRAND_TYPES, whatIsHappening } from "@/lib/errands";
 import { formatDateTime, fullName, humanize } from "@/lib/format";
 import { formatGhs } from "@/lib/money";
-import type { AdminErrandDetail } from "@/lib/types";
+import type { AdminErrandDetail, UserRef } from "@/lib/types";
 
-const CANCELLABLE = ["open", "accepted", "in_progress"];
+import { ErrandActions } from "./actions";
+import { ChatCard, DisputePanel } from "./dispute";
+import { EditErrandDialog } from "./edit";
+
+function Person({ role, user, errand }: { role: string; user: UserRef; errand: AdminErrandDetail }) {
+  const can = useCan();
+  return (
+    <div className="flex items-center gap-3">
+      <div className="min-w-0 flex-1">
+        <div className="text-muted-foreground">{role}</div>
+        <PersonLink user={user} className="font-medium" />
+        <div className="truncate text-muted-foreground">{user.phone_number ?? user.email}</div>
+      </div>
+      {can("users", "manage") && (
+        <MessageDialog
+          user={user}
+          errand={errand}
+          trigger={
+            <Button variant="outline" className="h-11 w-11 shrink-0 p-0" aria-label={`Write to ${fullName(user)}`}>
+              <MessageSquare />
+            </Button>
+          }
+        />
+      )}
+      {user.phone_number && (
+        <Button asChild variant="outline" className="h-11 w-11 shrink-0 p-0">
+          <a href={`tel:${user.phone_number}`} aria-label={`Call ${fullName(user)}`}>
+            <Phone />
+          </a>
+        </Button>
+      )}
+    </div>
+  );
+}
 
 export default function ErrandDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const client = useQueryClient();
+  const can = useCan();
   const { data, error, isLoading, refetch } = useQuery({
     queryKey: ["errand", id],
     queryFn: () => api<AdminErrandDetail>(`/admin/errands/${id}/`),
   });
 
   if (isLoading) return <LoadingRows />;
-  if (error || !data) return <ErrorState error={error} onRetry={() => refetch()} />;
+  if (error || !data)
+    return (
+      <>
+        <PageHeader title="Errand" />
+        <ErrorState error={error} onRetry={() => refetch()} />
+      </>
+    );
 
   return (
     <>
       <PageHeader
         title={data.title}
-        description={`${humanize(data.errand_type)} · created ${formatDateTime(data.created_at)}`}
+        description={`${ERRAND_TYPES[data.errand_type]}, posted ${formatDateTime(data.created_at)}`}
         actions={
           <>
             <StatusBadge status={data.status} />
-            {data.dispute_id && (
-              <Button asChild variant="outline" size="sm">
-                <Link href="/disputes">View dispute</Link>
-              </Button>
-            )}
-            {CANCELLABLE.includes(data.status) && (
-              <ConfirmDialog
-                trigger={<Button variant="destructive" size="sm">Cancel and refund</Button>}
-                title="Cancel this errand?"
-                description={`${formatGhs(data.price_pesewas)} goes back to the customer's wallet. The customer and runner are notified. This cannot be undone.`}
-                confirmLabel="Cancel and refund"
-                confirmVariant="destructive"
-                field={{ label: "Reason (shown to both parties)", required: true, multiline: true }}
-                onConfirm={async (reason) => {
-                  const updated = await api<AdminErrandDetail>(`/admin/errands/${id}/cancel/`, {
-                    method: "POST",
-                    body: { reason },
-                  });
-                  client.setQueryData(["errand", id], updated);
-                  client.invalidateQueries({ queryKey: ["stats"] });
-                  toast.success("Errand cancelled and refunded.");
-                }}
-              />
-            )}
+            {can("errands", "manage") && canStillChange(data) && <EditErrandDialog errand={data} />}
           </>
         }
       />
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Money</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-1 text-sm">
-            <div className="flex justify-between"><span>Price</span><span className="tabular-nums">{formatGhs(data.price_pesewas)}</span></div>
-            <div className="flex justify-between"><span>Runner payout</span><span className="tabular-nums">{formatGhs(data.agent_payout_pesewas)}</span></div>
-            <div className="flex justify-between">
-              <span>Commission ({data.commission_bps / 100}%)</span>
-              <span className="tabular-nums">{formatGhs(data.commission_pesewas)}</span>
-            </div>
-            <div className="flex items-center justify-between pt-2">
-              <span>Escrow</span>
-              {data.escrow ? <StatusBadge status={data.escrow.status} /> : <span>-</span>}
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">People</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            <div>
-              <div className="text-muted-foreground">Customer</div>
-              <Link href={`/users/${data.customer.id}`} className="hover:underline">{fullName(data.customer)}</Link>
-              <div className="text-muted-foreground">{data.customer.phone_number ?? data.customer.email}</div>
-            </div>
-            <div>
-              <div className="text-muted-foreground">Runner</div>
-              {data.agent ? (
-                <>
-                  <Link href={`/users/${data.agent.id}`} className="hover:underline">{fullName(data.agent)}</Link>
-                  <div className="text-muted-foreground">{data.agent.phone_number ?? data.agent.email}</div>
-                </>
-              ) : (
-                <span>Not assigned</span>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Where</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            {data.stops.length > 0 ? (
-              <ol className="space-y-2">
-                {data.stops.map((stop) => (
-                  <li key={stop.position}>
-                    <div className="text-muted-foreground">
-                      {stop.position + 1}. {stop.kind === "pickup" ? "Pickup" : "Drop-off"}
-                      {stop.lat && stop.lng && <span className="ml-2 font-mono text-xs">{stop.lat}, {stop.lng}</span>}
+      {/* One column on a phone, where whom to call comes before what already happened. */}
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
+        <div className="contents lg:col-span-2 lg:grid lg:gap-4">
+          <Card>
+            <CardContent className="space-y-4 p-6">
+              <p>{whatIsHappening(data)}</p>
+              <ErrandActions errand={data} />
+            </CardContent>
+          </Card>
+          <DisputePanel errand={data} />
+          <ChatCard errand={data} />
+          {data.review && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Review</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ReviewItem review={data.review} showErrand={false} />
+              </CardContent>
+            </Card>
+          )}
+          <Card className="max-lg:order-1">
+            <CardHeader>
+              <CardTitle className="text-base">Timeline</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ol className="space-y-4 text-sm">
+                {data.events.map((event, i) => (
+                  <li key={i} className="flex flex-col gap-1 sm:flex-row sm:gap-4">
+                    <time dateTime={event.created_at} className="w-36 shrink-0 text-muted-foreground">
+                      {formatDateTime(event.created_at)}
+                    </time>
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <StatusBadge status={event.to_status} />
+                        <span className="break-all text-muted-foreground">{event.actor_email ?? "Tsumi"}</span>
+                      </div>
+                      {event.note && <p className="break-words">{event.note}</p>}
                     </div>
-                    {stop.address}
-                    {stop.note && <div className="text-xs text-muted-foreground">{stop.note}</div>}
                   </li>
                 ))}
               </ol>
-            ) : (
-              <>
-                <div><div className="text-muted-foreground">Pickup</div>{data.pickup_address || "-"}</div>
-                <div><div className="text-muted-foreground">Drop-off</div>{data.dropoff_address || "-"}</div>
-              </>
-            )}
-            {data.description && <div><div className="text-muted-foreground">Notes</div>{data.description}</div>}
-          </CardContent>
-        </Card>
-      </div>
+            </CardContent>
+          </Card>
+          <div className="max-lg:order-1">
+            <StaffNotes about="errand" id={id} />
+          </div>
+        </div>
 
-      <Card className="mt-4">
-        <CardHeader>
-          <CardTitle className="text-base">Timeline</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ol className="space-y-2 text-sm">
-            {data.events.map((event, i) => (
-              <li key={i} className="flex flex-wrap items-center gap-2">
-                <span className="w-44 shrink-0 text-muted-foreground">{formatDateTime(event.created_at)}</span>
-                <StatusBadge status={event.to_status} />
-                <span className="text-muted-foreground">{event.actor_email ?? "system"}</span>
-                {event.note && <span>&quot;{event.note}&quot;</span>}
-              </li>
-            ))}
-          </ol>
-        </CardContent>
-      </Card>
+        <div className="contents lg:grid lg:gap-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">People</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4 text-sm">
+              <Person role="Customer" user={data.customer} errand={data} />
+              {data.agent ? (
+                <Person role="Runner" user={data.agent} errand={data} />
+              ) : (
+                <div>
+                  <div className="text-muted-foreground">Runner</div>
+                  Nobody yet
+                </div>
+              )}
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Money</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2 text-sm">
+              <div className="flex justify-between">
+                <span>Customer pays</span>
+                <span className="font-medium tabular-nums">{formatGhs(data.price_pesewas)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Runner gets</span>
+                <span className="tabular-nums">{formatGhs(data.agent_payout_pesewas)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Tsumi&apos;s fee ({data.commission_bps / 100}%)</span>
+                <span className="tabular-nums">{formatGhs(data.commission_pesewas)}</span>
+              </div>
+              {data.escrow && (
+                <div className="flex items-center justify-between border-t pt-3">
+                  <span>TsumiSafe</span>
+                  <StatusBadge status={data.escrow.status} />
+                </div>
+              )}
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Route</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm">
+              {data.stops.length > 0 ? (
+                <ol className="space-y-3">
+                  {data.stops.map((stop) => (
+                    <li key={stop.position}>
+                      <div className="text-muted-foreground">
+                        {stop.position + 1}. {stop.kind === "pickup" ? "Pickup" : "Drop-off"}
+                      </div>
+                      {stop.lat && stop.lng ? (
+                        <a
+                          href={`https://www.google.com/maps/search/?api=1&query=${stop.lat},${stop.lng}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="underline"
+                        >
+                          {stop.address || `${stop.lat}, ${stop.lng}`}
+                        </a>
+                      ) : (
+                        stop.address
+                      )}
+                      {stop.note && <div className="text-muted-foreground">{stop.note}</div>}
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <>
+                  {data.pickup_address && (
+                    <div>
+                      <div className="text-muted-foreground">Pickup</div>
+                      {data.pickup_address}
+                    </div>
+                  )}
+                  <div>
+                    <div className="text-muted-foreground">Drop-off</div>
+                    {data.dropoff_address || "-"}
+                  </div>
+                </>
+              )}
+              {data.scheduled_for && (
+                <div>
+                  <div className="text-muted-foreground">Wanted</div>
+                  {formatDateTime(data.scheduled_for)}
+                </div>
+              )}
+              {data.description && (
+                <div>
+                  <div className="text-muted-foreground">Notes</div>
+                  <p className="whitespace-pre-wrap break-words">{data.description}</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
 
       <Card className="mt-4">
         <CardHeader>
@@ -162,18 +245,25 @@ export default function ErrandDetailPage({ params }: { params: Promise<{ id: str
             <TableHeader>
               <TableRow>
                 <TableHead>When</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Wallet</TableHead>
+                <TableHead>What</TableHead>
+                <TableHead className="hidden sm:table-cell">Wallet</TableHead>
+                <TableHead className="hidden md:table-cell">By</TableHead>
                 <TableHead className="text-right">Amount</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {data.ledger.map((line) => (
                 <TableRow key={line.id}>
-                  <TableCell className="whitespace-nowrap">{formatDateTime(line.created_at)}</TableCell>
-                  <TableCell>{humanize(line.entry_type)}</TableCell>
-                  <TableCell>{line.wallet_owner_email ?? humanize(line.wallet_kind)}</TableCell>
-                  <TableCell className="text-right tabular-nums">{formatGhs(line.amount_pesewas)}</TableCell>
+                  <TableCell>{formatDateTime(line.created_at)}</TableCell>
+                  <TableCell>
+                    {ENTRY_LABELS[line.entry_type]}
+                    <div className="break-all text-xs text-muted-foreground sm:hidden">
+                      {line.wallet_owner_email ?? humanize(line.wallet_kind)}
+                    </div>
+                  </TableCell>
+                  <TableCell className="hidden sm:table-cell">{line.wallet_owner_email ?? humanize(line.wallet_kind)}</TableCell>
+                  <TableCell className="hidden md:table-cell">{line.actor_email ?? "Tsumi"}</TableCell>
+                  <TableCell className="whitespace-nowrap text-right tabular-nums">{formatGhs(line.amount_pesewas)}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

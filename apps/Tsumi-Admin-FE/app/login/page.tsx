@@ -72,6 +72,7 @@ export default function LoginPage() {
           <Button type="submit" disabled={busy}>
             {busy ? "Signing in..." : "Sign in"}
           </Button>
+          <p className="text-sm text-muted-foreground">Forgot your password? Ask an owner for a new sign-in link.</p>
         </form>
       </div>
     </AuthShell>

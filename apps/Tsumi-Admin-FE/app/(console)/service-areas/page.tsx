@@ -2,13 +2,14 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { MapPin, Plus, Upload } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import type { LatLng } from "@tsumi/ui/lib/maps";
 
 import { AreasMap, STATUS_COLOR } from "@/components/areas-map";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { Filters, SearchBox } from "@/components/filters";
 import { PageHeader } from "@/components/page-header";
 import { EmptyState, ErrorState, LoadingRows } from "@/components/states";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,9 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
+import { useCan } from "@/lib/access";
 import { api, ApiError, qs } from "@/lib/api";
+import { useFilters } from "@/lib/filters";
 import { formatDateTime } from "@/lib/format";
 import type { ServiceArea, ServiceAreaKind, ServiceAreaStatus } from "@/lib/types";
 
@@ -52,9 +55,12 @@ function geometryFrom(text: string): object {
 
 export default function ServiceAreasPage() {
   const client = useQueryClient();
+  const manage = useCan()("service_areas", "manage");
   const [picked, setPicked] = useState<LatLng | null>(null);
   const [editing, setEditing] = useState<ServiceArea | "new" | null>(null);
   const [importing, setImporting] = useState(false);
+  const { get, set } = useFilters();
+  const [q, kind, status] = [get("q"), get("kind"), get("status")];
 
   const { data, error, isLoading, refetch } = useQuery({
     queryKey: ["service-areas"],
@@ -82,13 +88,25 @@ export default function ServiceAreasPage() {
   };
 
   const anyActive = data?.some((a) => a.status === "active") ?? false;
+  const shown = useMemo(
+    () =>
+      (data ?? []).filter(
+        (a) =>
+          (!kind || a.kind === kind) && (!status || a.status === status) && a.name.toLowerCase().includes(q.toLowerCase()),
+      ),
+    [data, q, kind, status],
+  );
 
   return (
     <>
       <PageHeader
         title="Service areas"
-        description="Where runners take errands. Click the map to test a spot or to start a new area there."
-        actions={
+        description={
+          manage
+            ? "Where runners take errands. Click the map to test a spot or to start a new area there."
+            : "Where runners take errands. Click the map to test a spot."
+        }
+        actions={manage && (
           <>
             <Button variant="outline" onClick={() => setImporting(true)}>
               <Upload /> Import GeoJSON
@@ -97,11 +115,11 @@ export default function ServiceAreasPage() {
               <Plus /> Add area
             </Button>
           </>
-        }
+        )}
       />
 
       <div className="space-y-4">
-        <AreasMap areas={data ?? []} onPick={setPicked} />
+        <AreasMap areas={shown} frame={qs({ q, kind, status })} onPick={setPicked} />
 
         {picked && (
           <div className="flex flex-wrap items-center gap-3 rounded-md border p-3 text-sm">
@@ -112,18 +130,37 @@ export default function ServiceAreasPage() {
             <span className="flex-1" aria-live="polite">
               {check.isLoading ? "Checking..." : check.data?.served ? "Errands pinned here are accepted." : check.data?.message}
             </span>
-            <Button size="sm" variant="outline" onClick={() => setEditing("new")}>
-              Add an area here
-            </Button>
+            {manage && (
+              <Button size="sm" variant="outline" onClick={() => setEditing("new")}>
+                Add an area here
+              </Button>
+            )}
           </div>
         )}
 
         {data && data.length > 0 && (
-          <p className="text-sm text-muted-foreground">
-            {anyActive
-              ? "Errands must be pinned inside an Active area, and never inside a No service area."
-              : "No area is Active yet, so errands are accepted everywhere except No service areas."}
-          </p>
+          <>
+            <p className="text-sm text-muted-foreground">
+              {anyActive
+                ? "Errands must be pinned inside an Active area, and never inside a No service area."
+                : "No area is Active yet, so errands are accepted everywhere except No service areas."}
+            </p>
+            <Filters>
+              <SearchBox label="Search areas" placeholder="Region, town or zone" value={q} onSearch={(next) => set({ q: next })} />
+              <NativeSelect aria-label="Type" value={kind} onChange={(e) => set({ kind: e.target.value })}>
+                <option value="">All types</option>
+                {KINDS.map((k) => (
+                  <option key={k.value} value={k.value}>{PLURAL[k.value]}</option>
+                ))}
+              </NativeSelect>
+              <NativeSelect aria-label="Status" value={status} onChange={(e) => set({ status: e.target.value })}>
+                <option value="">Any status</option>
+                {STATUSES.map((s) => (
+                  <option key={s.value} value={s.value}>{s.label}</option>
+                ))}
+              </NativeSelect>
+            </Filters>
+          </>
         )}
 
         {isLoading && <LoadingRows />}
@@ -134,19 +171,20 @@ export default function ServiceAreasPage() {
             hint="Errands are accepted everywhere until you add one. Import Ghana's regions or add a zone."
           />
         )}
-        {data && data.length > 0 && (
+        {data && data.length > 0 && shown.length === 0 && <EmptyState title="No areas match" />}
+        {shown.length > 0 && (
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Area</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Note for customers</TableHead>
-                <TableHead>Updated</TableHead>
-                <TableHead />
+                <TableHead className="hidden lg:table-cell">Note for customers</TableHead>
+                <TableHead className="hidden lg:table-cell">Updated</TableHead>
+                {manage && <TableHead />}
               </TableRow>
             </TableHeader>
             <TableBody>
-              {data.map((area) => (
+              {shown.map((area) => (
                 <TableRow key={area.id}>
                   <TableCell>
                     <div className="flex items-center gap-2 font-medium">
@@ -159,6 +197,7 @@ export default function ServiceAreasPage() {
                     <NativeSelect
                       aria-label={`Status of ${area.name}`}
                       value={area.status}
+                      disabled={!manage}
                       onChange={(e) => setStatus(area, e.target.value as ServiceAreaStatus)}
                     >
                       {STATUSES.map((s) => (
@@ -168,10 +207,10 @@ export default function ServiceAreasPage() {
                       ))}
                     </NativeSelect>
                   </TableCell>
-                  <TableCell className="max-w-xs truncate text-sm text-muted-foreground">{area.note || "-"}</TableCell>
-                  <TableCell className="whitespace-nowrap text-sm">{formatDateTime(area.updated_at)}</TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-2">
+                  <TableCell className="hidden max-w-xs truncate text-sm text-muted-foreground lg:table-cell">{area.note || "-"}</TableCell>
+                  <TableCell className="hidden whitespace-nowrap text-sm lg:table-cell">{formatDateTime(area.updated_at)}</TableCell>
+                  {manage && <TableCell className="text-right">
+                    <div className="flex flex-col justify-end gap-2 sm:flex-row">
                       <Button size="sm" variant="outline" onClick={() => setEditing(area)}>
                         Edit
                       </Button>
@@ -188,7 +227,7 @@ export default function ServiceAreasPage() {
                         }}
                       />
                     </div>
-                  </TableCell>
+                  </TableCell>}
                 </TableRow>
               ))}
             </TableBody>

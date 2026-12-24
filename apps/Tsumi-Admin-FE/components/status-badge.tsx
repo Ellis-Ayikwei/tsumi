@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, CircleDot, Clock, RotateCcw, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CircleDot, Clock, RotateCcw, Split, XCircle } from "lucide-react";
 
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { humanize } from "@/lib/format";
@@ -6,7 +6,7 @@ import { humanize } from "@/lib/format";
 type Tone = NonNullable<BadgeProps["variant"]>;
 
 // Status is never shown by color alone: every badge carries an icon and its label.
-const TONES: Record<string, { variant: Tone; Icon: typeof CircleDot }> = {
+const TONES: Record<string, { variant: Tone; Icon: typeof CircleDot; label?: string }> = {
   open: { variant: "info", Icon: CircleDot },
   accepted: { variant: "info", Icon: Clock },
   in_progress: { variant: "info", Icon: Clock },
@@ -22,17 +22,23 @@ const TONES: Record<string, { variant: Tone; Icon: typeof CircleDot }> = {
   rejected: { variant: "destructive", Icon: XCircle },
   not_submitted: { variant: "secondary", Icon: CircleDot },
   paid: { variant: "success", Icon: CheckCircle2 },
+  succeeded: { variant: "success", Icon: CheckCircle2 },
+  failed: { variant: "destructive", Icon: XCircle },
   resolved: { variant: "success", Icon: CheckCircle2 },
   active: { variant: "success", Icon: CheckCircle2 },
   suspended: { variant: "destructive", Icon: XCircle },
+  invited: { variant: "warning", Icon: Clock },
+  refund_customer: { variant: "secondary", Icon: RotateCcw, label: "Customer refunded" },
+  release_agent: { variant: "success", Icon: CheckCircle2, label: "Runner paid" },
+  split: { variant: "secondary", Icon: Split, label: "Split" },
 };
 
 export function StatusBadge({ status }: { status: string }) {
-  const tone = TONES[status] ?? { variant: "outline" as Tone, Icon: CircleDot };
+  const { variant, Icon, label = humanize(status) } = TONES[status] ?? { variant: "outline", Icon: CircleDot };
   return (
-    <Badge variant={tone.variant}>
-      <tone.Icon aria-hidden />
-      {humanize(status)}
+    <Badge variant={variant}>
+      <Icon aria-hidden />
+      {label}
     </Badge>
   );
 }

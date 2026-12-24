@@ -1,126 +1,152 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { Plus } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { useRouter } from "next/navigation";
 
+import { AssignDialog } from "@/components/assign-dialog";
+import { DownloadButton, Filters, OnlyUser, PeriodFilter, SearchBox } from "@/components/filters";
 import { PageHeader } from "@/components/page-header";
-import { Pager } from "@/components/pager";
-import { EmptyState, ErrorState, LoadingRows } from "@/components/states";
+import { PagedList } from "@/components/paged-list";
+import { EmptyState } from "@/components/states";
 import { StatusBadge } from "@/components/status-badge";
-import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { api, qs } from "@/lib/api";
-import { formatDateTime, fullName } from "@/lib/format";
+import { useCan } from "@/lib/access";
+import { ERRAND_TYPES, statusSince } from "@/lib/errands";
+import { useFilters } from "@/lib/filters";
+import { formatDateTime, fullName, humanize, timeAgo } from "@/lib/format";
 import { formatGhs } from "@/lib/money";
-import type { AdminErrand, Page } from "@/lib/types";
+import type { AdminErrand } from "@/lib/types";
 
 const STATUSES = ["open", "accepted", "in_progress", "delivered", "disputed", "completed", "cancelled", "refunded"];
 
-function ErrandsList() {
+export default function ErrandsPage() {
   const router = useRouter();
-  const pathname = usePathname();
-  const params = useSearchParams();
-  const status = params.get("status") ?? "";
-  const q = params.get("q") ?? "";
-  const user = params.get("user") ?? "";
-  const page = Number(params.get("page") ?? 1);
-  const [search, setSearch] = useState(q);
-
-  // Filters live in the URL so a filtered view can be shared or bookmarked.
-  const setParam = (next: Record<string, string>) => {
-    const merged = new URLSearchParams(params.toString());
-    for (const [k, v] of Object.entries(next)) {
-      if (v) merged.set(k, v);
-      else merged.delete(k);
-    }
-    if (!("page" in next)) merged.delete("page");
-    router.replace(`${pathname}?${merged.toString()}`);
+  const can = useCan();
+  const { get, set } = useFilters();
+  const attention = get("attention");
+  const params = {
+    attention,
+    status: get("status"),
+    type: get("type"),
+    q: get("q"),
+    user: get("user"),
+    from: get("from"),
+    to: get("to"),
+    page: get("page"),
   };
-
-  const { data, error, isLoading, refetch } = useQuery({
-    queryKey: ["errands", status, q, user, page],
-    queryFn: () => api<Page<AdminErrand>>(`/admin/errands/${qs({ status, q, user, page })}`),
-  });
 
   return (
     <>
       <PageHeader
         title="Errands"
+        description={
+          attention
+            ? "Stuck, longest first: no runner after an hour, or a day without the runner finishing or the customer confirming."
+            : undefined
+        }
         actions={
           <>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                setParam({ q: search.trim() });
-              }}
-            >
-              <Input
-                aria-label="Search errands"
-                placeholder="Title or email"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-56"
-              />
-            </form>
-            <NativeSelect aria-label="Status" value={status} onChange={(e) => setParam({ status: e.target.value })}>
-              <option value="">All statuses</option>
-              {STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {s.replace("_", " ")}
-                </option>
-              ))}
-            </NativeSelect>
+            <DownloadButton path="/admin/errands/" params={params} name="errands" />
+            {/* Choosing the customer takes a look at people's accounts. */}
+            {can("errands", "manage") && can("users") && (
+              <Button asChild>
+                <Link href="/errands/new">
+                  <Plus /> Post an errand
+                </Link>
+              </Button>
+            )}
           </>
         }
       />
-      {isLoading && <LoadingRows />}
-      {error && <ErrorState error={error} onRetry={() => refetch()} />}
-      {data && data.results.length === 0 && <EmptyState title="No errands match" hint="Clear the filters to see everything." />}
-      {data && data.results.length > 0 && (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Errand</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Customer</TableHead>
-              <TableHead>Runner</TableHead>
-              <TableHead className="text-right">Price</TableHead>
-              <TableHead>Created</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {data.results.map((errand) => (
-              <TableRow key={errand.id} className="cursor-pointer" onClick={() => router.push(`/errands/${errand.id}`)}>
-                <TableCell>
-                  <Link href={`/errands/${errand.id}`} className="font-medium hover:underline" onClick={(e) => e.stopPropagation()}>
-                    {errand.title}
-                  </Link>
-                  <div className="text-xs text-muted-foreground">{errand.dropoff_address || errand.pickup_address}</div>
-                </TableCell>
-                <TableCell>
-                  <StatusBadge status={errand.status} />
-                </TableCell>
-                <TableCell>{fullName(errand.customer)}</TableCell>
-                <TableCell>{errand.agent ? fullName(errand.agent) : "-"}</TableCell>
-                <TableCell className="text-right tabular-nums">{formatGhs(errand.price_pesewas)}</TableCell>
-                <TableCell className="whitespace-nowrap">{formatDateTime(errand.created_at)}</TableCell>
+      <Filters>
+        <SearchBox label="Search errands" placeholder="Title, name or phone" value={params.q} onSearch={(q) => set({ q })} />
+        <NativeSelect
+          aria-label="Status"
+          value={attention ? "attention" : params.status}
+          onChange={({ target: { value } }) =>
+            set(value === "attention" ? { attention: "1", status: "" } : { attention: "", status: value })
+          }
+        >
+          <option value="">Any status</option>
+          <option value="attention">Stuck</option>
+          {STATUSES.map((status) => (
+            <option key={status} value={status}>
+              {humanize(status)}
+            </option>
+          ))}
+        </NativeSelect>
+        <NativeSelect aria-label="Type" value={params.type} onChange={(e) => set({ type: e.target.value })}>
+          <option value="">Any type</option>
+          {Object.entries(ERRAND_TYPES).map(([type, label]) => (
+            <option key={type} value={type}>
+              {label}
+            </option>
+          ))}
+        </NativeSelect>
+        <PeriodFilter any="Posted any time" from={params.from} to={params.to} onChange={set} />
+        <OnlyUser id={params.user} onClear={() => set({ user: "" })} />
+      </Filters>
+      <PagedList<AdminErrand>
+        name="errands"
+        path="/admin/errands/"
+        params={params}
+        onPage={(page) => set({ page })}
+        empty={
+          <EmptyState
+            title={attention ? "Nothing is stuck" : "No errands match"}
+            hint={attention ? undefined : "Clear the filters to see everything."}
+          />
+        }
+      >
+        {(errands) => (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Errand</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Runner</TableHead>
+                <TableHead className="hidden md:table-cell">Customer</TableHead>
+                <TableHead className="hidden text-right md:table-cell">Price</TableHead>
+                <TableHead className="hidden lg:table-cell">Posted</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
-      <Pager page={page} data={data} onPage={(p) => setParam({ page: String(p) })} />
+            </TableHeader>
+            <TableBody>
+              {errands.map((errand) => (
+                <TableRow key={errand.id} className="cursor-pointer" onClick={() => router.push(`/errands/${errand.id}`)}>
+                  <TableCell>
+                    <Link href={`/errands/${errand.id}`} className="font-medium hover:underline" onClick={(e) => e.stopPropagation()}>
+                      {errand.title}
+                    </Link>
+                    <div className="text-xs text-muted-foreground">{errand.dropoff_address || errand.pickup_address}</div>
+                    <div className="text-xs tabular-nums md:hidden">{formatGhs(errand.price_pesewas)}</div>
+                  </TableCell>
+                  <TableCell>
+                    <StatusBadge status={errand.status} />
+                    {statusSince(errand) && (
+                      <div className="mt-1 whitespace-nowrap text-xs text-muted-foreground">{timeAgo(statusSince(errand))}</div>
+                    )}
+                  </TableCell>
+                  <TableCell onClick={(e) => e.stopPropagation()} className="cursor-auto">
+                    {errand.agent ? (
+                      fullName(errand.agent)
+                    ) : errand.status === "open" && can("errands", "manage") ? (
+                      <AssignDialog errand={errand} trigger={<Button size="sm" variant="outline">Assign</Button>} />
+                    ) : (
+                      "-"
+                    )}
+                  </TableCell>
+                  <TableCell className="hidden md:table-cell">{fullName(errand.customer)}</TableCell>
+                  <TableCell className="hidden text-right tabular-nums md:table-cell">{formatGhs(errand.price_pesewas)}</TableCell>
+                  <TableCell className="hidden whitespace-nowrap lg:table-cell">{formatDateTime(errand.created_at)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </PagedList>
     </>
-  );
-}
-
-export default function ErrandsPage() {
-  return (
-    <Suspense fallback={<LoadingRows />}>
-      <ErrandsList />
-    </Suspense>
   );
 }

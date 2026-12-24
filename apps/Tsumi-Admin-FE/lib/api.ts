@@ -1,4 +1,4 @@
-import type { SessionUser } from "./types";
+import type { SessionUser, SignInLink } from "./types";
 
 const API_BASE = `${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000"}/tsumi/api/v1`;
 const ACCESS_KEY = "tsumi_admin_access";
@@ -111,21 +111,33 @@ export async function apiBlob(path: string): Promise<Blob> {
   return (await send(path, { method: "GET" })).blob();
 }
 
-export async function login(email: string, password: string): Promise<SessionUser> {
-  const res = await fetch(`${API_BASE}/auth/login/`, {
+/** For the pages outside the console. Sends no token, so an old one in this browser can't get in the way. */
+async function postSignedOut(path: string, body: unknown): Promise<Response> {
+  const res = await fetch(`${API_BASE}${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify(body),
   }).catch(() => {
     throw new ApiError(0, "network_error", "Cannot reach the Tsumi API. Check your connection.");
   });
   if (!res.ok) throw await toApiError(res);
+  return res;
+}
+
+export async function login(email: string, password: string): Promise<SessionUser> {
+  const res = await postSignedOut("/auth/login/", { email, password });
   const data = (await res.json()) as { access: string; refresh: string; user: SessionUser };
   if (!data.user.is_staff) {
     throw new ApiError(403, "permission_denied", "This account is not a Tsumi admin.");
   }
   tokens.set(data.access, data.refresh);
   return data.user;
+}
+
+/** Uses up a sign-in link. Whoever was signed in in this browser is signed out. */
+export async function choosePassword(link: SignInLink, password: string) {
+  await postSignedOut("/auth/password-reset/confirm/", { ...link, new_password: password });
+  tokens.clear();
 }
 
 export async function logout() {
