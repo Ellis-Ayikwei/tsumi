@@ -38,6 +38,7 @@ WHO_GETS_IN = {
     "admin-user-detail": {"get": ("users", "see"), "patch": ("users", "manage")},
     "admin-user-suspend": {"post": ("users", "manage")},
     "admin-user-reactivate": {"post": ("users", "manage")},
+    "admin-user-delete": {"post": ("users", "manage")},
     "admin-user-message": {"post": ("users", "manage")},
     "admin-user-note": {"post": ("users", "manage")},
     "admin-user-password-link": {"post": ("users", "manage")},

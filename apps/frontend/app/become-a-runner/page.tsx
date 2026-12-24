@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Logo } from "@tsumi/ui/components/logo";
 
-import { ThemeToggle } from "@/components/theme-toggle";
+import { SiteHeader } from "@/components/site-header";
+import { agentApp } from "@/lib/app-links";
 import { getFee, runnerPoints } from "@/lib/fee";
 
 import styles from "../home.module.css";
@@ -15,8 +15,6 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-const agentApp = process.env.NEXT_PUBLIC_AGENT_APP_URL;
-
 const brandButton =
   "inline-flex h-12 items-center justify-center whitespace-nowrap rounded-xl bg-[var(--brand)] px-6 font-semibold text-[var(--brand-fg)] transition-colors hover:bg-[var(--brand-ink)]";
 
@@ -25,14 +23,7 @@ export default async function BecomeARunnerPage() {
 
   return (
     <div className={`${styles.page} min-h-screen`}>
-      <header className={`${styles.header} sticky top-0 z-40 border-b border-[var(--line)] backdrop-blur-md`}>
-        <nav aria-label="Main" className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-5">
-          <Link href="/" className="flex min-h-11 items-center">
-            <Logo className="h-5 w-auto" />
-          </Link>
-          <ThemeToggle />
-        </nav>
-      </header>
+      <SiteHeader />
 
       <main className="mx-auto grid max-w-6xl gap-12 px-5 py-16 lg:grid-cols-12 lg:py-24">
         <div className="lg:col-span-6">

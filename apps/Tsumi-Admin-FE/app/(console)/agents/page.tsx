@@ -189,13 +189,13 @@ function RunnerTable({ runners }: { runners: AdminUser[] }) {
                   <StatusBadge status={profile?.kyc_status ?? "not_submitted"} />
                 </TableCell>
                 <TableCell className="whitespace-nowrap">
-                  {runner.is_active ? (
+                  {runner.state === "active" ? (
                     <span className="flex items-center gap-1.5">
                       <span aria-hidden className={cn("h-2 w-2 rounded-full", profile?.is_available ? "bg-emerald-500" : "bg-muted-foreground/40")} />
                       {profile?.is_available ? "Working" : "Off"}
                     </span>
                   ) : (
-                    <StatusBadge status="suspended" />
+                    <StatusBadge status={runner.state} />
                   )}
                 </TableCell>
                 <TableCell className="hidden text-right tabular-nums md:table-cell">{runner.active_errands}</TableCell>

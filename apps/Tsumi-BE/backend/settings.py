@@ -166,6 +166,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.wallet.tasks.reconcile_pending_deposits",
         "schedule": crontab(minute="*/10"),
     },
+    "erase-due-accounts": {
+        "task": "apps.User.tasks.erase_due_accounts",
+        "schedule": crontab(minute=17),
+    },
 }
 
 AUTH_USER_MODEL = "User.User"

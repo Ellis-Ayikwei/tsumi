@@ -238,7 +238,11 @@ export function ChatView({ errandId }: { errandId: string }) {
           )}
           {lines.length === 0 && (
             <p className="mx-auto max-w-60 py-10 text-center text-sm text-muted-foreground">
-              {open ? `Ask ${name} anything about this errand.` : "Nobody wrote anything here."}
+              {open
+                ? `Ask ${name} anything about this errand.`
+                : other.is_deleted
+                  ? "The messages were erased with this account."
+                  : "Nobody wrote anything here."}
             </p>
           )}
           <div role="log" aria-label={`Chat with ${name}`}>

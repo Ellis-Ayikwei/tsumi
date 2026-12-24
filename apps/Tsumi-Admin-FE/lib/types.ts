@@ -81,6 +81,19 @@ export interface AgentProfile {
   has_selfie: boolean;
 }
 
+export type AccountState = "active" | "suspended" | "leaving" | "deleted";
+
+export interface AccountDeletion {
+  created_at: string;
+  due_at: string;
+  // Null until everything personal is erased.
+  done_at: string | null;
+  // Staff started it, so only staff can take it back.
+  by_staff: boolean;
+  // On the person's own page: what has to be settled first, once the time is up.
+  held_up_by?: string;
+}
+
 export interface AdminUser {
   id: string;
   email: string;
@@ -88,7 +101,8 @@ export interface AdminUser {
   last_name: string;
   phone_number: string | null;
   user_type: UserType;
-  is_active: boolean;
+  state: AccountState;
+  deletion: AccountDeletion | null;
   is_staff: boolean;
   date_joined: string;
   last_login: string | null;
@@ -321,7 +335,7 @@ export interface AdminStats {
       ratings_count: number;
     };
   } | null;
-  people: { customers: number; agents: number; suspended: number; new_last_30d: number } | null;
+  people: { customers: number; agents: number; suspended: number; leaving: number; new_last_30d: number } | null;
 }
 
 /** A part is null for staff who may not see its area. Each holds the first few that match. */

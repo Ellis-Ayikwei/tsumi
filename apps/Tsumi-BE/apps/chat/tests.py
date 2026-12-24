@@ -69,7 +69,7 @@ class MessageTests(ChatTestCase):
 
         seen = self.get(self.runner).data["results"]
         self.assertEqual([m["body"] for m in seen], ["Ask for Ama", "Gate B please"])
-        self.assertEqual(seen[0]["sender"], {"id": str(self.customer.id), "display_name": "Test U."})
+        self.assertEqual(seen[0]["sender"], {"id": str(self.customer.id), "display_name": "Test U.", "is_deleted": False})
         self.assertIsNone(seen[0]["read_at"])
 
         self.assertEqual(self.post(self.runner, f"{self.errand.id}/read").status_code, 204)

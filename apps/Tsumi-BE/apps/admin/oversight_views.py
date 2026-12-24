@@ -17,7 +17,7 @@ from apps.errand.models import Errand, Rating
 from apps.errand.services import ACTIVE_AGENT_STATUSES
 from apps.trust.services import evaluate_badges
 from apps.User.access import access_of, can, staff_can
-from apps.User.models import User
+from apps.User.models import ACCOUNT_STATES, User
 from apps.wallet.models import Deposit, Withdrawal
 
 from .lists import Downloadable, day_param, id_param, in_days, matching_payouts, matching_people
@@ -52,7 +52,8 @@ def search(request):
         raise ValidationError({"q": "Type at least 2 characters."})
     people = errands = topups = withdrawals = None
     if can(request.user, "see", "users"):
-        people = User.objects.filter(matching_people(q)).order_by("-is_active", "first_name", "last_name")
+        people = User.objects.filter(matching_people(q)).exclude(ACCOUNT_STATES["deleted"])
+        people = people.order_by("-is_active", "first_name", "last_name")
     if can(request.user, "see", "errands"):
         wanted = Q(title__icontains=q) | matching_people(q, "customer__") | matching_people(q, "agent__")
         try:

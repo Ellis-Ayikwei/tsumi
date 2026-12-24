@@ -4,7 +4,7 @@
 {% if body %}
 {{ body }}
 {% endif %}
-{{ action }}: {{ url }}
+{% if action %}{{ action }}: {{ url }}
 
-{{ note }}
+{% endif %}{{ note }}
 {% endautoescape %}

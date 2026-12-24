@@ -19,7 +19,8 @@ from apps.notification.models import Notification
 from apps.stats.services import platform_totals
 from apps.trust.models import TrustBadge, UserBadge
 from apps.trust.services import agent_stats
-from apps.User.models import AgentProfile, User
+from apps.User.deletion import erase, start_deletion
+from apps.User.models import AccountDeletion, AgentProfile, User
 from apps.wallet.models import Deposit, Withdrawal
 from apps.wallet.services import user_wallet
 
@@ -146,6 +147,113 @@ class CorrectingPeopleTests(APITestCase):
         make_errand(self.customer, "cancelled")
         data = self.client.get(f"{API}/admin/users/{self.customer.pk}/").data
         self.assertEqual(data["as_customer"], {"posted": 2, "completed": 1, "spent_pesewas": 1000})
+
+
+class DeletingAccountsTests(APITestCase):
+    def setUp(self):
+        self.staff = make_staff("support@example.test", users="manage", balances="manage", runners="see")
+        self.customer = make_user("customer@example.test", phone_number="+233241000001")
+        self.client.force_authenticate(self.staff)
+
+    def post(self, step, user=None, **body):
+        return self.client.post(f"{API}/admin/users/{(user or self.customer).pk}/{step}/", body, format="json")
+
+    def erase(self, user):
+        start_deletion(user, asked_by=user)
+        AccountDeletion.objects.filter(user=user).update(due_at=timezone.now())
+        erase(user.pk)
+
+    def recorded(self):
+        return list(StaffAction.objects.order_by("created_at").values_list("action", "text"))
+
+    def test_staff_do_it_for_someone_and_take_it_back(self):
+        first, again = self.post("delete"), self.post("delete")
+        self.assertEqual((first.status_code, first.data["state"]), (200, "leaving"))
+        self.assertTrue(first.data["deletion"]["by_staff"])
+        self.assertEqual(first.data["deletion"], again.data["deletion"])
+        told = Notification.objects.get(user=self.customer)
+        self.assertIn("write to support@tsumi.app before", told.body)
+        kept = self.post("reactivate")
+        self.assertEqual((kept.data["state"], kept.data["deletion"]), ("active", None))
+        self.assertFalse(Notification.objects.filter(user=self.customer).exists())
+        self.assertEqual(
+            self.recorded(), [("deletion_started", ""), ("user_reactivated", "It isn't being deleted anymore")]
+        )
+
+    def test_suspending_stops_it_so_they_cannot_undo_that_by_signing_in(self):
+        start_deletion(self.customer, asked_by=self.customer)
+        suspended = self.post("suspend")
+        self.assertEqual((suspended.data["state"], suspended.data["deletion"]), ("suspended", None))
+        self.assertEqual(self.recorded(), [("user_suspended", "It isn't being deleted anymore")])
+        self.client.force_authenticate(None)
+        body = {"email": self.customer.email, "password": "Str0ng-pass!", "restore": True}
+        self.assertEqual(self.client.post(f"{API}/auth/login/", body, format="json").status_code, 401)
+
+    def test_what_has_to_be_settled_first(self):
+        rich = make_user("rich@example.test", balance_pesewas=1234)
+        busy = make_user("busy@example.test")
+        make_errand(busy)
+        for person, status, says in (
+            (rich, 409, "GHS 12.34"), (busy, 409, "still running"), (self.staff, 403, "staff account")
+        ):
+            refused = self.post("delete", person)
+            self.assertEqual(refused.status_code, status)
+            self.assertIn(says, refused.data["error"]["message"])
+            self.assertTrue(User.objects.get(pk=person.pk).is_active)
+        self.assertEqual(self.recorded(), [])
+
+    def test_each_state_has_its_list(self):
+        suspended, later, sooner, gone = (make_user(f"{n}@example.test") for n in ("sus", "later", "sooner", "gone"))
+        self.post("suspend", suspended)
+        self.erase(gone)
+        for person, days in ((later, 9), (sooner, 2)):
+            start_deletion(person, asked_by=person)
+            AccountDeletion.objects.filter(user=person).update(due_at=timezone.now() + timedelta(days=days))
+
+        def listed(**query):
+            rows = self.client.get(f"{API}/admin/users/", {"user_type": "customer", **query}).data["results"]
+            return [row["id"] for row in rows]
+
+        for state, people in (
+            ("active", [self.customer]), ("suspended", [suspended]), ("leaving", [sooner, later]), ("deleted", [gone])
+        ):
+            self.assertEqual(listed(state=state), [str(person.pk) for person in people], state)
+        self.assertEqual(len(listed()), 4)
+        self.assertNotIn(str(gone.pk), listed())
+        people = self.client.get(f"{API}/admin/stats/").data["people"]
+        self.assertEqual((people["customers"], people["suspended"], people["leaving"]), (4, 1, 2))
+        self.assertEqual(self.client.get(f"{API}/admin/search/?q=deleted").data["people"], [])
+        self.assertEqual(len(self.client.get(f"{API}/admin/search/?q=example").data["people"]), 5)
+        response = self.client.get(f"{API}/admin/users/?download=1&state=leaving")
+        text = b"".join(response.streaming_content).decode("utf-8-sig")
+        self.assertEqual({row["Account"] for row in csv.DictReader(io.StringIO(text))}, {"Being deleted"})
+
+    def test_nothing_changes_on_a_deleted_account(self):
+        self.erase(self.customer)
+        TrustBadge.objects.create(code="kind", name="Kind", description="x")
+        shown = self.client.get(f"{API}/admin/users/{self.customer.pk}/").data
+        self.assertEqual((shown["state"], shown["email"]), ("deleted", f"{self.customer.pk}@deleted.invalid"))
+        self.assertIsNotNone(shown["deletion"]["done_at"])
+        change = self.client.patch(f"{API}/admin/users/{self.customer.pk}/", {"first_name": "Ama"}, format="json")
+        tries = [change] + [
+            self.post(step, **body)
+            for step, body in (
+                ("suspend", {}), ("reactivate", {}), ("delete", {}), ("password-link", {}), ("badges/kind", {}),
+                ("notes", {"text": "Ama called"}), ("wallet/adjust", {"amount_pesewas": 100, "memo": "Sorry"}),
+            )
+        ]
+        for refused in tries:
+            self.assertEqual(refused.status_code, 409, refused.data)
+            self.assertIn("was deleted", refused.data["error"]["message"])
+        self.assertEqual(self.post("message", title="Hello", body="Ama").status_code, 404)
+        self.assertEqual((self.recorded(), User.objects.get(pk=self.customer.pk).state), ([], "deleted"))
+
+    def test_nobody_has_to_check_the_id_of_someone_who_is_leaving(self):
+        runners = [make_user(f"{n}@example.test", User.UserType.AGENT, kyc="pending") for n in ("stays", "leaves")]
+        start_deletion(runners[1], asked_by=runners[1])
+        rows = self.client.get(f"{API}/admin/users/?kyc_status=pending").data["results"]
+        self.assertEqual([row["id"] for row in rows], [str(runners[0].pk)])
+        self.assertEqual(self.client.get(f"{API}/admin/me/").data["waiting"]["runners"], 1)
 
 
 class ReviewTests(APITestCase):

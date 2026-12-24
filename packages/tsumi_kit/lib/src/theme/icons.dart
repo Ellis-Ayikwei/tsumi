@@ -50,6 +50,7 @@ abstract final class TsumiIcons {
   static const IconData star = PhosphorIconsFill.star;
   static const IconData start = PhosphorIconsFill.play;
   static const IconData support = PhosphorIconsFill.headset;
+  static const IconData trash = PhosphorIconsFill.trash;
   static const IconData up = PhosphorIconsBold.caretUp;
   static const IconData verified = PhosphorIconsFill.sealCheck;
   static const IconData waiting = PhosphorIconsFill.hourglass;

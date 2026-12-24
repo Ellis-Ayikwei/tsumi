@@ -1,11 +1,20 @@
-const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const _months = [
+  'January', 'February', 'March', 'April', 'May', 'June', //
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
 
 /// Accra is UTC+0 all year, so UTC is local time for Ghana.
 String formatDateTime(DateTime? value) {
   if (value == null) return '-';
   final t = value.toUtc();
   String two(int n) => n.toString().padLeft(2, '0');
-  return '${two(t.day)} ${_months[t.month - 1]} ${t.year}, ${two(t.hour)}:${two(t.minute)}';
+  return '${two(t.day)} ${_months[t.month - 1].substring(0, 3)} ${t.year}, ${two(t.hour)}:${two(t.minute)}';
+}
+
+/// "23 January 2027"
+String formatDay(DateTime value) {
+  final t = value.toUtc();
+  return '${t.day} ${_months[t.month - 1]} ${t.year}';
 }
 
 String humanize(String value) {

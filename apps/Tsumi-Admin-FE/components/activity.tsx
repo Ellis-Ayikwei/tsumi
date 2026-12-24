@@ -43,8 +43,11 @@ export function ActivityList({ actions, about }: { actions: StaffAction[]; about
   );
 }
 
-/** Notes staff leave each other about a person or an errand, with everything else staff did about it. */
-export function StaffNotes({ about, id }: { about: "user" | "errand"; id: string }) {
+/**
+ * Notes staff leave each other about a person or an errand, with everything else staff did about it.
+ * `closed` is for a deleted account, which takes no new ones.
+ */
+export function StaffNotes({ about, id, closed = false }: { about: "user" | "errand"; id: string; closed?: boolean }) {
   const can = useCan();
   const client = useQueryClient();
   const [page, setPage] = useState("1");
@@ -74,7 +77,7 @@ export function StaffNotes({ about, id }: { about: "user" | "errand"; id: string
         <CardTitle className="text-base">Staff notes and actions</CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
-        {can(about === "user" ? "users" : "errands", "manage") && (
+        {!closed && can(about === "user" ? "users" : "errands", "manage") && (
           <form onSubmit={add} className="grid gap-2">
             <Textarea
               aria-label="Note for other staff"

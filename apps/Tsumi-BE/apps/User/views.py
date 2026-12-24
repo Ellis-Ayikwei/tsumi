@@ -53,5 +53,5 @@ class KycSubmitView(APIView):
             kyc_submitted_at=timezone.now(),
             kyc_rejection_reason="",
         )
-        notify_staff("runners", "staff_kyc", "A runner sent in their ID", request.user.get_full_name())
+        notify_staff("runners", "staff_kyc", "A runner sent in their ID", profile.get_id_type_display())
         return Response(AgentProfileSerializer(profile).data, status=201)

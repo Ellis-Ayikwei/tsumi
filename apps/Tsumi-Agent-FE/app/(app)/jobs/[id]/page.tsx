@@ -97,7 +97,9 @@ export default function JobDetailPage({ params }: { params: Promise<{ id: string
             <p className="text-xs text-muted-foreground">Customer</p>
             <p className="font-semibold">{job.customer.display_name}</p>
           </div>
-          <ChatLink href={`/jobs/${id}/chat`} name={job.customer.display_name} unread={job.unread_messages} />
+          {!job.customer.is_deleted && (
+            <ChatLink href={`/jobs/${id}/chat`} name={job.customer.display_name} unread={job.unread_messages} />
+          )}
           {job.contact_phone && (
             <a
               href={`tel:${job.contact_phone}`}
@@ -109,25 +111,28 @@ export default function JobDetailPage({ params }: { params: Promise<{ id: string
           )}
         </section>
 
-        <section className="space-y-4 rounded-3xl border bg-card p-5 shadow-sm">
-          <RouteMap stops={stops} />
-          <div>
-            {stops.map((stop, i) => (
-              <Stop key={stop.position} number={i + 1} stop={stop} last={i === stops.length - 1} />
-            ))}
-          </div>
-          {stops.length > 1 && (
-            <a
-              href={routeUrl(stops)}
-              target="_blank"
-              rel="noreferrer"
-              className="flex min-h-11 items-center justify-center gap-2 rounded-full border text-sm font-medium"
-            >
-              <Navigation className="h-4 w-4" aria-hidden /> Directions for the whole route
-            </a>
-          )}
-          {job.description && <p className="whitespace-pre-wrap border-t pt-3 text-sm text-muted-foreground">{job.description}</p>}
-        </section>
+        {/* A customer who deleted their account takes the addresses with them. */}
+        {stops.length > 0 && (
+          <section className="space-y-4 rounded-3xl border bg-card p-5 shadow-sm">
+            <RouteMap stops={stops} />
+            <div>
+              {stops.map((stop, i) => (
+                <Stop key={stop.position} number={i + 1} stop={stop} last={i === stops.length - 1} />
+              ))}
+            </div>
+            {stops.length > 1 && (
+              <a
+                href={routeUrl(stops)}
+                target="_blank"
+                rel="noreferrer"
+                className="flex min-h-11 items-center justify-center gap-2 rounded-full border text-sm font-medium"
+              >
+                <Navigation className="h-4 w-4" aria-hidden /> Directions for the whole route
+              </a>
+            )}
+            {job.description && <p className="whitespace-pre-wrap border-t pt-3 text-sm text-muted-foreground">{job.description}</p>}
+          </section>
+        )}
 
         <div className="space-y-2">
           {job.status === "accepted" && (

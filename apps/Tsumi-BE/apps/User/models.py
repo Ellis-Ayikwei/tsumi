@@ -3,6 +3,8 @@ import uuid
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
+from django.db.models import Q
+from django.utils import timezone
 
 from apps.Basemodel.models import Basemodel
 
@@ -26,8 +28,9 @@ class CustomUserManager(BaseUserManager):
 class User(AbstractUser):
     """A customer, an agent (runner) or an admin.
 
-    Suspension is `is_active=False`: JWT authentication rejects inactive users,
-    so a suspended account is locked out on its next request.
+    `is_active=False` switches an account off: JWT authentication rejects inactive users,
+    so it is locked out on its next request. Either staff suspended it, or it is being
+    deleted and has an AccountDeletion. `state` tells which.
     """
 
     class UserType(models.TextChoices):
@@ -59,11 +62,75 @@ class User(AbstractUser):
     def is_agent(self):
         return self.user_type == self.UserType.AGENT
 
+    @property
+    def state(self):
+        """One of ACCOUNT_STATES."""
+        if deletion := getattr(self, "deletion", None):
+            return "deleted" if deletion.done_at else "leaving"
+        return "active" if self.is_active else "suspended"
+
+    @property
+    def erased_email(self):
+        """What stands in place of their email address once the account is erased (deletion.py)."""
+        return f"{self.pk}@deleted.invalid"
+
+    @property
+    def can_get_in(self):
+        """Whether their email and password still open something: the app, or the question
+        whether they want to keep their account."""
+        return self.state in ("active", "leaving")
+
+
+class AccountDeletion(Basemodel):
+    """An account that is being deleted, or was. It is switched off from the start. Until
+    `due_at` the person can change their mind, which removes this row. After that everything
+    personal is erased (deletion.py), and the row stays to show when."""
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="deletion")
+    # The person themselves, or the staff member they turned to.
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    due_at = models.DateTimeField()
+    # What the person agreed to leave in their wallet instead of having it paid out.
+    left_behind_pesewas = models.BigIntegerField(default=0)
+    done_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "account_deletions"
+        ordering = ["due_at"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(left_behind_pesewas__gte=0), name="account_deletion_left_behind_not_negative"
+            ),
+        ]
+
+    def __str__(self):
+        return f"AccountDeletion {self.user_id}"
+
+    @property
+    def can_be_kept(self):
+        """Whether the person can still take it back by signing in. What staff started, staff stop."""
+        return self.requested_by_id == self.user_id and self.due_at > timezone.now()
+
+
+# User.state as filters for users.
+ACCOUNT_STATES = {
+    "active": Q(is_active=True),
+    "suspended": Q(is_active=False, deletion=None),
+    "leaving": Q(deletion__isnull=False, deletion__done_at=None),
+    "deleted": Q(deletion__done_at__isnull=False),
+}
+
+
+def kyc_folder(user_id):
+    return f"kyc/{user_id}"
+
 
 def kyc_upload_path(instance, filename):
     # Random name: the original filename can contain personal data.
     ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else "bin"
-    return f"kyc/{instance.user_id}/{uuid.uuid4().hex}.{ext}"
+    return f"{kyc_folder(instance.user_id)}/{uuid.uuid4().hex}.{ext}"
 
 
 class AgentProfile(Basemodel):

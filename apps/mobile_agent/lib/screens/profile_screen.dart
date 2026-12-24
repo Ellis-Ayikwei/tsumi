@@ -139,6 +139,13 @@ class ProfileScreen extends ConsumerWidget {
                 trailing: const Icon(TsumiIcons.chevron, size: 18),
                 onTap: () => openEmail('agents@tsumi.app'),
               ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(TsumiIcons.trash),
+                title: const Text('Delete account'),
+                trailing: const Icon(TsumiIcons.chevron, size: 18),
+                onTap: () => context.push('/delete-account'),
+              ),
             ],
           ),
         ),
@@ -157,6 +164,10 @@ class ProfileScreen extends ConsumerWidget {
             }
             await ref.read(sessionProvider).logout();
           },
+        ),
+        QuietText(
+          [siteLink('Terms', 'terms'), const TextSpan(text: ' and '), siteLink('Privacy policy', 'privacy')],
+          textAlign: TextAlign.center,
         ),
       ],
     );

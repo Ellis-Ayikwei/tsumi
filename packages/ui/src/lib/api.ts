@@ -9,7 +9,7 @@ export class ApiError extends Error {
     public code: string,
     message: string,
     public details: { field: string; issue: string }[] = [],
-    public meta: Record<string, number | string> = {}
+    public meta: Record<string, number | string | boolean> = {}
   ) {
     super(message);
   }
@@ -197,7 +197,9 @@ export function createApiClient({ baseUrl, storagePrefix }: { baseUrl: string; s
     requestPasswordReset: (email: string) => anonymous("/auth/password-reset/", { email }),
     resetPassword: (uid: string, token: string, new_password: string) =>
       anonymous("/auth/password-reset/confirm/", { uid, token, new_password }),
-    login: (email: string, password: string) => authenticate("/auth/login/", { email, password }),
+    /** `restore` keeps an account that is being deleted. Without it that fails with `can_keep` in the meta. */
+    login: (email: string, password: string, restore = false) =>
+      authenticate("/auth/login/", { email, password, restore }),
     register: (payload: RegisterPayload) => authenticate("/auth/register/", payload),
     async logout() {
       const refresh = tokens.refresh();

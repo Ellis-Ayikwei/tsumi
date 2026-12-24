@@ -20,7 +20,7 @@ export default function TermsPage() {
     {
       title: "3. User Accounts",
       content:
-        "You must register for an account to use Tsumi. You are responsible for maintaining the confidentiality of your account credentials and for all activities that occur under your account. You must immediately notify us of any unauthorized use of your account.",
+        "You must register for an account to use Tsumi. You are responsible for maintaining the confidentiality of your account credentials and for all activities that occur under your account. You must immediately notify us of any unauthorized use of your account. You can delete your account at any time, in the app or on this website. Money in your wallet then goes to the mobile money number you give us. If you tell us to keep it instead, you can't get it back after your account is deleted.",
     },
     {
       title: "4. KYC Verification for Runners",
@@ -101,7 +101,7 @@ export default function TermsPage() {
                   Terms of Service
                 </h1>
                 <p className="text-gray-600 dark:text-gray-400 mt-2">
-                  Last updated: January 2025
+                  Last updated: December 2026
                 </p>
               </div>
             </div>

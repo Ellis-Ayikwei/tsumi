@@ -18,7 +18,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useCan } from "@/lib/access";
 import { api } from "@/lib/api";
 import { canStillChange, ERRAND_TYPES, whatIsHappening } from "@/lib/errands";
-import { formatDateTime, fullName, humanize } from "@/lib/format";
+import { formatDateTime, fullName, humanize, isErased } from "@/lib/format";
 import { formatGhs } from "@/lib/money";
 import type { AdminErrandDetail, UserRef } from "@/lib/types";
 
@@ -33,9 +33,9 @@ function Person({ role, user, errand }: { role: string; user: UserRef; errand: A
       <div className="min-w-0 flex-1">
         <div className="text-muted-foreground">{role}</div>
         <PersonLink user={user} className="font-medium" />
-        <div className="truncate text-muted-foreground">{user.phone_number ?? user.email}</div>
+        {!isErased(user) && <div className="truncate text-muted-foreground">{user.phone_number ?? user.email}</div>}
       </div>
-      {can("users", "manage") && (
+      {can("users", "manage") && !isErased(user) && (
         <MessageDialog
           user={user}
           errand={errand}
@@ -205,6 +205,8 @@ export default function ErrandDetailPage({ params }: { params: Promise<{ id: str
                     </li>
                   ))}
                 </ol>
+              ) : isErased(data.customer) ? (
+                <p className="text-muted-foreground">The addresses were erased with the customer&apos;s account.</p>
               ) : (
                 <>
                   {data.pickup_address && (

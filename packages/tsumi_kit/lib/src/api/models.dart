@@ -84,13 +84,38 @@ class SessionUser {
       '${firstName.isEmpty ? '' : firstName[0]}${lastName.isEmpty ? '' : lastName[0]}'.toUpperCase();
 }
 
+/// What deleting the account would mean right now.
+class AccountDeletionInfo {
+  AccountDeletionInfo.fromJson(Json j)
+      : recoveryDays = _int(j['recovery_days']),
+        deletesAt = _date(j['deletes_at'])!,
+        balancePesewas = _int(j['balance_pesewas']),
+        pendingWithdrawalsPesewas = _int(j['pending_withdrawals_pesewas']),
+        runningErrands = [
+          for (final e in (j['running_errands'] as List).cast<Json>())
+            (id: e['id'] as String, title: e['title'] as String, status: e['status'] as String),
+        ];
+
+  final int recoveryDays;
+
+  /// When it would be erased, if the person asks for it now.
+  final DateTime deletesAt;
+  final int balancePesewas;
+  final int pendingWithdrawalsPesewas;
+  final List<({String id, String title, String status})> runningErrands;
+}
+
 class PublicUser {
   PublicUser.fromJson(Json j)
       : id = j['id'] as String,
-        displayName = j['display_name'] as String;
+        displayName = j['display_name'] as String,
+        isDeleted = (j['is_deleted'] as bool?) ?? false;
 
   final String id;
   final String displayName;
+
+  /// Their account was deleted, so they can't be rated anymore.
+  final bool isDeleted;
 }
 
 class ErrandEvent {

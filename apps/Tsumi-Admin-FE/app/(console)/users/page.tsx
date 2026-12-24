@@ -15,13 +15,25 @@ import { formatDateTime, formatRating, fullName, PERSON_TYPES } from "@/lib/form
 import { formatGhs } from "@/lib/money";
 import type { AdminUser } from "@/lib/types";
 
+/** Where an account stands, and for one that is being deleted or was, on which day. */
+function Standing({ user }: { user: AdminUser }) {
+  return (
+    <>
+      <StatusBadge status={user.state} />
+      {user.deletion && (
+        <div className="mt-1 text-xs text-muted-foreground">{formatDateTime(user.deletion.done_at ?? user.deletion.due_at)}</div>
+      )}
+    </>
+  );
+}
+
 export default function UsersPage() {
   const router = useRouter();
   const { get, set } = useFilters();
   const params = {
     q: get("q"),
     user_type: get("user_type"),
-    is_active: get("is_active"),
+    state: get("state"),
     from: get("from"),
     to: get("to"),
     page: get("page"),
@@ -38,10 +50,12 @@ export default function UsersPage() {
           <option value="agent">Runners</option>
           <option value="admin">Staff</option>
         </NativeSelect>
-        <NativeSelect aria-label="State" value={params.is_active} onChange={(e) => set({ is_active: e.target.value })}>
+        <NativeSelect aria-label="State" value={params.state} onChange={(e) => set({ state: e.target.value })}>
           <option value="">Any state</option>
-          <option value="true">Active</option>
-          <option value="false">Suspended</option>
+          <option value="active">Active</option>
+          <option value="suspended">Suspended</option>
+          <option value="leaving">Being deleted</option>
+          <option value="deleted">Deleted</option>
         </NativeSelect>
         <PeriodFilter any="Joined any time" from={params.from} to={params.to} onChange={set} />
       </Filters>
@@ -72,14 +86,16 @@ export default function UsersPage() {
                     <Link href={`/users/${u.id}`} className="font-medium hover:underline" onClick={(e) => e.stopPropagation()}>
                       {fullName(u)}
                     </Link>
-                    <div className="max-w-36 truncate text-xs text-muted-foreground sm:max-w-none">{u.email}</div>
-                    {!u.is_active && <div className="mt-1 sm:hidden"><StatusBadge status="suspended" /></div>}
+                    {u.state !== "deleted" && (
+                      <div className="max-w-36 truncate text-xs text-muted-foreground sm:max-w-none">{u.email}</div>
+                    )}
+                    {u.state !== "active" && <div className="mt-1 sm:hidden"><Standing user={u} /></div>}
                   </TableCell>
                   <TableCell>
                     {PERSON_TYPES[u.user_type]}
                     {u.agent_profile && <div className="mt-1"><StatusBadge status={u.agent_profile.kyc_status} /></div>}
                   </TableCell>
-                  <TableCell className="hidden sm:table-cell"><StatusBadge status={u.is_active ? "active" : "suspended"} /></TableCell>
+                  <TableCell className="hidden sm:table-cell"><Standing user={u} /></TableCell>
                   <TableCell className="whitespace-nowrap text-right tabular-nums">{formatGhs(u.balance_pesewas ?? 0)}</TableCell>
                   <TableCell className="hidden text-right tabular-nums md:table-cell">
                     {u.user_type === "agent" ? u.completed_errands.toLocaleString() : "-"}

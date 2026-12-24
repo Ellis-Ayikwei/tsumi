@@ -16,6 +16,7 @@ urlpatterns = [
     path("users/<uuid:pk>/", views.UserDetailView.as_view(), name="admin-user-detail"),
     path("users/<uuid:pk>/suspend/", views.set_user_active, {"active": False}, name="admin-user-suspend"),
     path("users/<uuid:pk>/reactivate/", views.set_user_active, {"active": True}, name="admin-user-reactivate"),
+    path("users/<uuid:pk>/delete/", views.user_delete, name="admin-user-delete"),
     path("users/<uuid:pk>/message/", views.user_message, name="admin-user-message"),
     path("users/<uuid:pk>/notes/", views.user_note, name="admin-user-note"),
     path("users/<uuid:pk>/password-link/", views.password_link, name="admin-user-password-link"),

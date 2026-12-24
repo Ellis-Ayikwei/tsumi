@@ -12,6 +12,7 @@ from .tasks import email_notification, email_password_reset
 
 # Emailed as well as shown in the app: the person has to act, or their money moved.
 EMAILED_KINDS = {
+    "account_leaving",
     "errand_accepted",
     "errand_assigned",
     "errand_delivered",

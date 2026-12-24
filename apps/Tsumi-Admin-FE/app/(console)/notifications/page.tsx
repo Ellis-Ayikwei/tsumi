@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Banknote, Bell, Megaphone, ShieldCheck, Wallet } from "lucide-react";
+import { AlertTriangle, Banknote, Bell, Megaphone, ShieldCheck, UserX, Wallet } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -30,6 +30,7 @@ const KINDS: Record<string, { Icon: typeof Bell; href: string }> = {
   staff_kyc: { Icon: ShieldCheck, href: "/agents" },
   staff_withdrawal: { Icon: Banknote, href: "/withdrawals" },
   staff_topup: { Icon: Wallet, href: "/topups" },
+  staff_deletion: { Icon: UserX, href: "/users?state=leaving" },
 };
 
 const AUDIENCES = { customer: "Every customer", agent: "Every runner" };

@@ -230,7 +230,9 @@ export default function ErrandDetailPage({ params }: { params: Promise<{ id: str
                 ))}
               </div>
             </div>
-            <ChatLink href={`/errands/${id}/chat`} name={errand.agent.display_name} unread={errand.unread_messages} />
+            {!errand.agent.is_deleted && (
+              <ChatLink href={`/errands/${id}/chat`} name={errand.agent.display_name} unread={errand.unread_messages} />
+            )}
             {errand.contact_phone && (
               <a
                 href={`tel:${errand.contact_phone}`}
@@ -268,7 +270,9 @@ export default function ErrandDetailPage({ params }: { params: Promise<{ id: str
         </section>
 
         <div className="space-y-2">
-          {errand.status === "completed" && !errand.is_rated && errand.agent && <RateSheet errand={errand} onDone={refresh} />}
+          {errand.status === "completed" && !errand.is_rated && errand.agent && !errand.agent.is_deleted && (
+            <RateSheet errand={errand} onDone={refresh} />
+          )}
           {(errand.status === "in_progress" || errand.status === "delivered") && (
             <DisputeSheet client={client} errand={errand} audience="customer" onDone={refresh} />
           )}

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@tsumi/ui/components/button";
-import { AmountInput, ChoiceChips } from "@tsumi/ui/components/controls";
+import { AmountInput } from "@tsumi/ui/components/controls";
 import {
   Drawer,
   DrawerContent,
@@ -16,10 +16,9 @@ import {
   DrawerTrigger,
 } from "@tsumi/ui/components/drawer";
 import { ArrowUpRight } from "@tsumi/ui/components/icons";
-import { Input } from "@tsumi/ui/components/input";
-import { Label } from "@tsumi/ui/components/label";
 import { LedgerRow } from "@tsumi/ui/components/ledger-row";
 import { AppHeader } from "@tsumi/ui/components/mobile-shell";
+import { MomoFields, type MomoAccount } from "@tsumi/ui/components/momo-fields";
 import { useSession } from "@tsumi/ui/components/session-gate";
 import { StateIcon } from "@tsumi/ui/components/state-icon";
 import { EmptyState, ErrorState, LoadingList } from "@tsumi/ui/components/states";
@@ -31,19 +30,12 @@ import type { LedgerEntry, Page, WalletSummary, Withdrawal } from "@tsumi/ui/lib
 
 import { api } from "@/lib/client";
 
-const NETWORKS = [
-  { value: "mtn", label: "MTN MoMo" },
-  { value: "telecel", label: "Telecel Cash" },
-  { value: "airteltigo", label: "AirtelTigo" },
-] as const;
-
 function WithdrawSheet({ balancePesewas, minPesewas }: { balancePesewas: number; minPesewas: number }) {
   const user = useSession();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState("");
-  const [network, setNetwork] = useState<Withdrawal["network"]>("mtn");
-  const [momo, setMomo] = useState(user.phone_number ?? "");
+  const [momo, setMomo] = useState<MomoAccount>({ network: "mtn", momo_number: user.phone_number ?? "" });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const pesewas = parseGhsToPesewas(amount);
@@ -56,7 +48,7 @@ function WithdrawSheet({ balancePesewas, minPesewas }: { balancePesewas: number;
     try {
       await api("/wallet/withdrawals/", {
         method: "POST",
-        body: { amount_pesewas: pesewas, network, momo_number: momo },
+        body: { amount_pesewas: pesewas, ...momo },
       });
       queryClient.invalidateQueries({ queryKey: ["wallet"] });
       queryClient.invalidateQueries({ queryKey: ["withdrawals"] });
@@ -93,15 +85,11 @@ function WithdrawSheet({ balancePesewas, minPesewas }: { balancePesewas: number;
           <AmountInput id="withdraw-amount" value={amount} onChange={setAmount} />
           {tooMuch && <p className="text-sm text-destructive">That&apos;s more than your balance of {formatGhs(balancePesewas)}.</p>}
           {tooLittle && <p className="text-sm text-destructive">The minimum withdrawal is {formatGhs(minPesewas)}.</p>}
-          <ChoiceChips label="Network" value={network} onChange={setNetwork} options={[...NETWORKS]} />
-          <div className="grid gap-1.5">
-            <Label htmlFor="momo">MoMo number</Label>
-            <Input id="momo" type="tel" placeholder="024 123 4567" value={momo} onChange={(e) => setMomo(e.target.value)} />
-          </div>
+          <MomoFields value={momo} onChange={setMomo} />
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         </div>
         <DrawerFooter>
-          <Button size="xl" onClick={submit} disabled={busy || !pesewas || tooMuch || tooLittle || !momo.trim()}>
+          <Button size="xl" onClick={submit} disabled={busy || !pesewas || tooMuch || tooLittle || !momo.momo_number.trim()}>
             {busy ? "Requesting..." : pesewas ? `Withdraw ${formatGhs(pesewas)}` : "Enter an amount"}
           </Button>
         </DrawerFooter>

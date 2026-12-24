@@ -1,20 +1,24 @@
 from django.contrib.auth import authenticate
 from django.db import IntegrityError, transaction
+from django.db.models import Sum
 from rest_framework import generics, permissions, status
 from rest_framework.exceptions import AuthenticationFailed, ValidationError
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
-from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.notification.services import send_password_link
+from apps.User.deletion import RECOVERY_DAYS, deletes_at, keep_account, running_errands, start_deletion
 from apps.User.models import AgentProfile, User
 from apps.User.serializer import UserSerializer
+from apps.wallet.models import Withdrawal
 from apps.wallet.services import user_wallet
+from backend.api_exceptions import AccountBeingDeleted
 
 from .serializer import (
+    DeleteAccountSerializer,
     LoginSerializer,
     LogoutSerializer,
     PasswordChangeSerializer,
@@ -22,6 +26,7 @@ from .serializer import (
     PasswordResetRequestSerializer,
     RegisterSerializer,
 )
+from .sessions import end_sessions
 
 
 def token_response(user, status_code=status.HTTP_200_OK):
@@ -67,6 +72,9 @@ class RegisterView(AuthThrottleMixin, APIView):
 
 
 class LoginView(AuthThrottleMixin, APIView):
+    """An account that is being deleted answers 409 `account_being_deleted`, with the date and
+    whether it can still be kept. Signing in with `restore` keeps it."""
+
     def post(self, request):
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -74,10 +82,14 @@ class LoginView(AuthThrottleMixin, APIView):
         password = serializer.validated_data["password"]
         user = authenticate(request, username=email, password=password)
         if user is None:
-            suspended = User.objects.filter(email=email, is_active=False).first()
-            if suspended and suspended.check_password(password):
+            user = User.objects.filter(email=email, is_active=False).first()
+            if user is None or not user.check_password(password):
+                raise AuthenticationFailed("Email or password is incorrect.")
+            if user.state == "suspended":
                 raise AuthenticationFailed("This account is suspended. Contact support@tsumi.app.")
-            raise AuthenticationFailed("Email or password is incorrect.")
+            if not (serializer.validated_data["restore"] and keep_account(user)):
+                raise AccountBeingDeleted(user.deletion)
+            user.refresh_from_db()
         return token_response(user)
 
 
@@ -111,14 +123,51 @@ class PasswordChangeView(APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+class DeleteAccountView(APIView):
+    """
+    GET  /auth/delete-account/   when it would happen, and what has to be settled first
+    POST /auth/delete-account/   {password, network?, momo_number?, leave_money?}: 200 with {deletes_at}
+
+    The account is off from that moment. What is in the wallet goes to the mobile money number,
+    or stays behind with `leave_money`. 400 when there is money and neither is given, 409 while
+    an errand is running.
+    """
+
+    throttle_scope = "auth"
+
+    def get_throttles(self):
+        return [ScopedRateThrottle()] if self.request.method == "POST" else []
+
+    def get(self, request):
+        wallet = user_wallet(request.user.id)
+        pending = wallet.withdrawals.filter(status=Withdrawal.Status.PENDING).aggregate(total=Sum("amount_pesewas"))
+        return Response(
+            {
+                "recovery_days": RECOVERY_DAYS,
+                "deletes_at": deletes_at(),
+                "balance_pesewas": wallet.balance_pesewas,
+                "pending_withdrawals_pesewas": pending["total"] or 0,
+                "running_errands": running_errands(request.user).values("id", "title", "status"),
+            }
+        )
+
+    def post(self, request):
+        serializer = DeleteAccountSerializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        data = dict(serializer.validated_data)
+        del data["password"]
+        deletion = start_deletion(request.user, asked_by=request.user, **data)
+        return Response({"deletes_at": deletion.due_at})
+
+
 class PasswordResetRequestView(AuthThrottleMixin, APIView):
     """Answers the same whether or not the account exists."""
 
     def post(self, request):
         serializer = PasswordResetRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        user = User.objects.filter(email=serializer.validated_data["email"].lower(), is_active=True).first()
-        if user:
+        user = User.objects.select_related("deletion").filter(email=serializer.validated_data["email"].lower()).first()
+        if user and user.can_get_in:
             send_password_link(user)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -133,8 +182,5 @@ class PasswordResetConfirmView(AuthThrottleMixin, APIView):
         user = serializer.validated_data["user"]
         user.set_password(serializer.validated_data["new_password"])
         user.save(update_fields=["password"])
-        BlacklistedToken.objects.bulk_create(
-            [BlacklistedToken(token=t) for t in OutstandingToken.objects.filter(user=user, blacklistedtoken=None)],
-            ignore_conflicts=True,
-        )
+        end_sessions(user)
         return Response(status=status.HTTP_204_NO_CONTENT)

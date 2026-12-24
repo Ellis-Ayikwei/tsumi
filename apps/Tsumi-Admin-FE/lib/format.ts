@@ -39,6 +39,11 @@ export function fullName(u: { first_name: string; last_name: string; email: stri
   return `${u.first_name} ${u.last_name}`.trim() || u.email;
 }
 
+/** Whether someone's account was deleted. Their email address is then only a stand-in. */
+export function isErased(u: { email: string }): boolean {
+  return u.email.endsWith("@deleted.invalid");
+}
+
 /** "1 errand", "12 errands". */
 export function countOf(n: number, what: string): string {
   return `${n.toLocaleString()} ${what}${n === 1 ? "" : "s"}`;

@@ -31,7 +31,7 @@ from apps.notification.services import notify
 from apps.rules.models import current_rules
 from apps.trust.services import evaluate_badges
 from apps.User.access import can
-from apps.User.models import AgentProfile
+from apps.User.models import AgentProfile, User
 from apps.wallet.models import LedgerEntry, Wallet
 from apps.wallet.services import system_wallet, transfer, user_wallet
 from backend.api_exceptions import Conflict
@@ -205,6 +205,9 @@ def create_errand(customer, data, staff=None):
                 user_wallet(customer.id).id, system_wallet(Wallet.Kind.ESCROW).id, price,
                 Entry.ESCROW_HOLD, errand=errand, actor=actor,
             )
+            # Read now that the wallet is locked: deleting an account locks it before switching it off.
+            if not User.objects.filter(pk=customer.pk, is_active=True).exists():
+                raise Conflict("This account is switched off, so no errand was posted.")
             EscrowHold.objects.create(errand=errand, amount_pesewas=price)
             _write_stops(errand, stops)
             ErrandEvent.objects.create(errand=errand, to_status=S.OPEN, actor=actor)
@@ -430,6 +433,9 @@ def rate(errand_id, customer, stars, comment=""):
         raise Conflict("You can rate an errand once it is completed.")
     try:
         with transaction.atomic():
+            # Locked, so nothing is written about someone whose account is erased at this moment.
+            if User.objects.select_for_update(no_key=True).get(pk=errand.agent_id).state == "deleted":
+                raise Conflict("This runner deleted their account, so they can't be rated anymore.")
             rating = Rating.objects.create(
                 errand=errand, rater=customer, ratee_id=errand.agent_id, stars=stars, comment=comment
             )

@@ -12,6 +12,12 @@ import { ErrorState } from "./states";
 
 const SessionContext = createContext<SessionUser | null>(null);
 
+/** Sign-in page that leads back to where the person is now. */
+function signInPath(): string {
+  const here = window.location.pathname + window.location.search;
+  return here === "/" ? "/login" : `/login?next=${encodeURIComponent(here)}`;
+}
+
 /** The signed-in user. Only valid inside <SessionGate>. */
 export function useSession(): SessionUser {
   const user = useContext(SessionContext);
@@ -40,7 +46,7 @@ export function SessionGate({
   useEffect(() => {
     const present = Boolean(client.tokens.access());
     setHasToken(present);
-    if (!present) router.replace("/login");
+    if (!present) router.replace(signInPath());
   }, [client, router]);
 
   const me = useQuery({
@@ -53,7 +59,7 @@ export function SessionGate({
   // Only a rejected session goes to login; offline and server errors can be retried here.
   const rejected = me.error instanceof ApiError && me.error.status === 401;
   useEffect(() => {
-    if (rejected) router.replace("/login");
+    if (rejected) router.replace(signInPath());
   }, [rejected, router]);
 
   if (!me.data && me.isError && !rejected) {

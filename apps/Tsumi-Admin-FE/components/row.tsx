@@ -68,7 +68,7 @@ export function WithdrawalRow({ withdrawal }: { withdrawal: AdminWithdrawal }) {
     <Row
       href={`/withdrawals?status=all&user=${withdrawal.user.id}`}
       title={fullName(withdrawal.user)}
-      about={`To ${withdrawal.momo_number}, ${timeAgo(withdrawal.created_at)}`}
+      about={`${withdrawal.momo_number && `To ${withdrawal.momo_number}, `}${timeAgo(withdrawal.created_at)}`}
       pesewas={withdrawal.amount_pesewas}
       status={withdrawal.status}
     />

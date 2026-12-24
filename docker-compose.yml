@@ -94,7 +94,7 @@ services:
       redis:
         condition: service_healthy
 
-  # Exactly one beat process: it schedules deposit reconciliation.
+  # Exactly one beat process: it schedules deposit reconciliation and erasing deleted accounts.
   celery-beat:
     build:
       context: ./apps/Tsumi-BE

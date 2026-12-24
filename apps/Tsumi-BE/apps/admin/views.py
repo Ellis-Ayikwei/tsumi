@@ -32,7 +32,8 @@ from apps.trust.models import TrustBadge, UserBadge
 from apps.trust.serializers import TrustBadgeSerializer
 from apps.trust.services import agent_stats, evaluate_badges
 from apps.User.access import can, lock_with_actor, staff_can
-from apps.User.models import AgentProfile, User
+from apps.User.deletion import NotYet, require_settled, start_deletion, stop_deletion
+from apps.User.models import ACCOUNT_STATES, AgentProfile, User
 from apps.wallet import services as wallet_services
 from apps.wallet.models import Deposit, LedgerEntry, Wallet, Withdrawal
 from backend.api_exceptions import Conflict, EmailNotConfigured
@@ -103,7 +104,7 @@ def _annotated_users():
         .annotate(centi=Sum("stars") * 100 / Count("id"))
         .values("centi")
     )
-    return User.objects.select_related("agent_profile", "wallet").annotate(
+    return User.objects.select_related("agent_profile", "wallet", "deletion").annotate(
         balance_pesewas=Coalesce("wallet__balance_pesewas", 0, output_field=BigIntegerField()),
         completed_errands=errands_as_runner(Errand.Status.COMPLETED),
         active_errands=errands_as_runner(*errand_services.ACTIVE_AGENT_STATUSES),
@@ -138,10 +139,11 @@ def stats(request):
             "all_time": platform_totals(),
         }
     if can(request.user, "see", "users"):
-        people = User.objects.aggregate(
+        people = User.objects.exclude(ACCOUNT_STATES["deleted"]).aggregate(
             customers=Count("id", filter=Q(user_type=User.UserType.CUSTOMER)),
             agents=Count("id", filter=Q(user_type=User.UserType.AGENT)),
-            suspended=Count("id", filter=Q(is_active=False)),
+            suspended=Count("id", filter=ACCOUNT_STATES["suspended"]),
+            leaving=Count("id", filter=ACCOUNT_STATES["leaving"]),
             new_last_30d=Count("id", filter=Q(date_joined__gte=since)),
         )
     return Response({"errands_by_status": errands, "money": money, "people": people})
@@ -151,7 +153,8 @@ def stats(request):
 
 
 class UserListView(Downloadable, generics.ListAPIView):
-    """GET /admin/users/?q=&user_type=&is_active=&kyc_status=&from=&to= - days are when they joined."""
+    """GET /admin/users/?q=&user_type=&state=&kyc_status=&from=&to= - days are when they joined.
+    Deleted accounts only show up with state=deleted."""
 
     serializer_class = AdminUserSerializer
     permission_classes = [staff_can("users")]
@@ -162,7 +165,7 @@ class UserListView(Downloadable, generics.ListAPIView):
         "Email": lambda u: u.email,
         "Phone": lambda u: u.phone_number,
         "Type": lambda u: "Runner" if u.is_agent else u.get_user_type_display(),
-        "Active": lambda u: "Yes" if u.is_active else "Suspended",
+        "Account": lambda u: "Being deleted" if u.state == "leaving" else u.state.capitalize(),
         "Verification": lambda u: u.agent_profile.get_kyc_status_display() if u.is_agent else "",
         "Errands done": lambda u: u.completed_errands if u.is_agent else "",
         "Rating": lambda u: hundredths(u.avg_rating_centi),
@@ -177,13 +180,18 @@ class UserListView(Downloadable, generics.ListAPIView):
             qs = qs.filter(matching_people(q))
         if user_type := params.get("user_type"):
             qs = qs.filter(user_type=user_type)
-        if params.get("is_active") in ("true", "false"):
-            qs = qs.filter(is_active=params["is_active"] == "true")
+        if wanted := ACCOUNT_STATES.get(state := params.get("state")):
+            qs = qs.filter(wanted)
+            if state == "leaving":
+                qs = qs.order_by("deletion__due_at")
+        else:
+            qs = qs.exclude(ACCOUNT_STATES["deleted"])
         if kyc_status := params.get("kyc_status"):
             qs = qs.filter(agent_profile__kyc_status=kyc_status)
-            # Oldest submissions first so the review queue is first-come, first-served.
+            # Oldest submissions first so the review queue is first-come, first-served. Nobody
+            # needs to check a runner who is leaving.
             if kyc_status == AgentProfile.KycStatus.PENDING:
-                qs = qs.order_by("agent_profile__kyc_submitted_at")
+                qs = qs.filter(deletion=None).order_by("agent_profile__kyc_submitted_at")
         return qs
 
 
@@ -226,6 +234,11 @@ class UserDetailView(generics.RetrieveAPIView):
         data["badges"] = list(
             UserBadge.objects.filter(user=user).values_list("badge__code", flat=True)
         )
+        if user.state == "leaving" and user.deletion.due_at <= timezone.now():
+            try:
+                require_settled(user, user.deletion, user.balance_pesewas)
+            except NotYet as reason:
+                data["deletion"]["held_up_by"] = str(reason)
         if user.is_agent:
             data["stats"] = agent_stats(user.id)
         data["as_customer"] = Errand.objects.filter(customer=user).aggregate(
@@ -249,6 +262,7 @@ class UserDetailView(generics.RetrieveAPIView):
         actor, user = lock_with_actor(request.user, pk)
         if user.is_staff and not (actor.is_active and actor.is_superuser):
             raise PermissionDenied("Only an owner can change a staff member's details.")
+        _require_not_deleted(user)
         profile = AgentProfile.objects.select_for_update().filter(user=user).first()
         serializer = UserEditSerializer(user, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
@@ -276,6 +290,11 @@ class UserDetailView(generics.RetrieveAPIView):
             )
 
 
+def _require_not_deleted(user):
+    if user.state == "deleted":
+        raise Conflict("This account was deleted, so there is nothing left to change.")
+
+
 def _user_response(request, pk):
     return Response(AdminUserSerializer(_annotated_users().get(pk=pk), context={"request": request}).data)
 
@@ -289,14 +308,31 @@ def set_user_active(request, pk, active):
         actor, user = lock_with_actor(request.user, pk)
         if user.is_staff and not (actor.is_active and actor.is_superuser):
             raise PermissionDenied("Only an owner can suspend another staff member.")
+        _require_not_deleted(user)
+        stopped = stop_deletion(user)
         user.is_active = active
         user.save(update_fields=["is_active"])
         record(
-            request.user, "users", Action.USER_REACTIVATED if active else Action.USER_SUSPENDED, user_id=user.pk
+            request.user, "users", Action.USER_REACTIVATED if active else Action.USER_SUSPENDED, user_id=user.pk,
+            text="It isn't being deleted anymore" if stopped else "",
         )
     logger.info("Staff %s set user %s active=%s", request.user.pk, user.pk, active)
     if not active:
         disconnect(user.pk)
+    return _user_response(request, pk)
+
+
+@api_view(["POST"])
+@permission_classes([staff_can("users")])
+def user_delete(request, pk):
+    """Delete an account for someone who can't do it in the app. It is erased after the same
+    number of days, and until then only staff can take it back."""
+    with transaction.atomic():
+        _, user = lock_with_actor(request.user, pk)
+        _require_not_deleted(user)
+        if user.state != "leaving":
+            start_deletion(user, asked_by=request.user)
+            record(request.user, "users", Action.DELETION_STARTED, user_id=user.pk)
     return _user_response(request, pk)
 
 
@@ -323,7 +359,9 @@ def user_message(request, pk):
 @permission_classes([staff_can("users")])
 def user_note(request, pk):
     """A note for other staff. The person never sees it."""
-    return _add_note(request, "users", user_id=get_object_or_404(User, pk=pk).pk)
+    user = get_object_or_404(User, pk=pk)
+    _require_not_deleted(user)
+    return _add_note(request, "users", user_id=user.pk)
 
 
 @api_view(["POST"])
@@ -331,7 +369,8 @@ def user_note(request, pk):
 def password_link(request, pk):
     """Email someone a link for choosing a new password. Staff never get to see the link."""
     user = get_object_or_404(User, pk=pk, is_staff=False)
-    if not user.is_active:
+    _require_not_deleted(user)
+    if not user.can_get_in:
         raise Conflict("This account is suspended. Reactivate it first.")
     if not settings.SCRUBIMAIL_API_KEY:
         raise EmailNotConfigured()
@@ -866,12 +905,14 @@ def wallet_adjust(request, pk):
     """Credit (positive) or debit (negative) a user's wallet with an audit memo."""
     serializer = AdjustmentSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
-    user = get_object_or_404(User, pk=pk)
-    if user.pk == request.user.pk:
+    if pk == request.user.pk:
         raise PermissionDenied("You cannot change your own balance.")
-    wallet = wallet_services.user_wallet(user.id)
     amount, memo = serializer.validated_data["amount_pesewas"], serializer.validated_data["memo"]
     with transaction.atomic():
+        # Locked, so no money lands on an account that is erased at the same moment.
+        _, user = lock_with_actor(request.user, pk)
+        _require_not_deleted(user)
+        wallet = wallet_services.user_wallet(user.id)
         entry = wallet_services.post_external(
             wallet.id, amount, LedgerEntry.EntryType.ADJUSTMENT, memo=memo, actor=request.user
         )
@@ -896,6 +937,7 @@ class BadgeListView(generics.ListAPIView):
 def user_badge(request, pk, code):
     """POST awards a badge to a user; DELETE takes it away."""
     user = get_object_or_404(User, pk=pk)
+    _require_not_deleted(user)
     badge = get_object_or_404(TrustBadge, code=code)
     with transaction.atomic():
         if request.method == "DELETE":

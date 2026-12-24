@@ -242,7 +242,7 @@ class _Body extends ConsumerWidget {
               if (done && context.mounted) showToast(context, 'Payment released. Thanks for using Tsumi!');
             },
           ),
-        if (e.status == 'completed' && !e.isRated && e.agent != null)
+        if (e.status == 'completed' && !e.isRated && e.agent != null && !e.agent!.isDeleted)
           TsumiButton(
             label: 'Rate ${e.agent!.displayName}',
             icon: TsumiIcons.star,

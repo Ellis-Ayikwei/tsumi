@@ -31,7 +31,7 @@ function CustomerSearch({ onPick }: { onPick: (id: string) => void }) {
   const { data, error, refetch } = useQuery({
     queryKey: ["users", "customers", q],
     queryFn: () =>
-      api<Page<AdminUser>>(`/admin/users/${qs({ user_type: "customer", is_active: "true", q, page_size: 5 })}`),
+      api<Page<AdminUser>>(`/admin/users/${qs({ user_type: "customer", state: "active", q, page_size: 5 })}`),
     enabled: q.length >= 2,
     placeholderData: keepPreviousData,
   });

@@ -6,7 +6,7 @@ from apps.errand.models import Errand, ErrandEvent, EscrowHold, Rating
 from apps.errand.serializers import ErrandCreateSerializer, ErrandStopSerializer
 from apps.rules.models import Rules
 from apps.User.access import AREAS, access_of, can
-from apps.User.models import AgentProfile, User
+from apps.User.models import AccountDeletion, AgentProfile, User
 from apps.User.serializer import UserSerializer
 from apps.wallet.models import Deposit, LedgerEntry, Withdrawal
 
@@ -45,8 +45,21 @@ class AdminAgentProfileSerializer(serializers.ModelSerializer):
         return bool(obj.selfie)
 
 
+class AccountDeletionSerializer(serializers.ModelSerializer):
+    by_staff = serializers.SerializerMethodField()
+
+    class Meta:
+        model = AccountDeletion
+        fields = ["created_at", "due_at", "done_at", "by_staff"]
+
+    def get_by_staff(self, deletion):
+        return deletion.requested_by_id != deletion.user_id
+
+
 class AdminUserSerializer(serializers.ModelSerializer):
     agent_profile = AdminAgentProfileSerializer(read_only=True)
+    # Set while the account is being deleted, and afterwards.
+    deletion = AccountDeletionSerializer(read_only=True)
     balance_pesewas = serializers.IntegerField(read_only=True, allow_null=True)
     completed_errands = serializers.IntegerField(read_only=True, required=False)
     active_errands = serializers.IntegerField(read_only=True, required=False)
@@ -61,7 +74,8 @@ class AdminUserSerializer(serializers.ModelSerializer):
             "last_name",
             "phone_number",
             "user_type",
-            "is_active",
+            "state",
+            "deletion",
             "is_staff",
             "date_joined",
             "last_login",

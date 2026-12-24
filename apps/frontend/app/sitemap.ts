@@ -15,6 +15,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "become-a-runner",
     "terms",
     "privacy",
+    "delete-account",
   ];
 
   const now = new Date();

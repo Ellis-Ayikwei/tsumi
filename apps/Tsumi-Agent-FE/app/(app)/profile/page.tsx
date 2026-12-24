@@ -6,9 +6,20 @@ import { useRouter } from "next/navigation";
 
 import { Button } from "@tsumi/ui/components/button";
 import { ChangePasswordSheet } from "@tsumi/ui/components/change-password-sheet";
-import { BadgeCheck, Bell, ChevronRight, Headset, LogOut, ShieldCheck, Star, Wallet } from "@tsumi/ui/components/icons";
+import {
+  BadgeCheck,
+  Bell,
+  ChevronRight,
+  Headset,
+  LogOut,
+  ShieldCheck,
+  Star,
+  Trash,
+  Wallet,
+} from "@tsumi/ui/components/icons";
 import { AppHeader } from "@tsumi/ui/components/mobile-shell";
 import { useSession } from "@tsumi/ui/components/session-gate";
+import { SiteLink } from "@tsumi/ui/components/site-link";
 import { StatusBadge } from "@tsumi/ui/components/status-badge";
 import { formatRating, humanize } from "@tsumi/ui/lib/format";
 import type { AgentMe, UserBadge } from "@tsumi/ui/lib/types";
@@ -94,6 +105,11 @@ export default function ProfilePage() {
             </Link>
           ))}
           <ChangePasswordSheet client={client} />
+          <Link href="/delete-account" className="flex items-center gap-3 px-5 py-4">
+            <Trash className="h-5 w-5" aria-hidden />
+            <span className="flex-1">Delete account</span>
+            <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden />
+          </Link>
         </section>
 
         <Button
@@ -111,6 +127,9 @@ export default function ProfilePage() {
         >
           <LogOut /> Sign out
         </Button>
+        <p className="pb-2 text-center text-sm text-muted-foreground">
+          <SiteLink page="terms">Terms</SiteLink> and <SiteLink page="privacy">Privacy policy</SiteLink>
+        </p>
       </div>
     </>
   );

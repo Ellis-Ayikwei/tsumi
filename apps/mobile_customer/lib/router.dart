@@ -71,5 +71,6 @@ GoRouter buildRouter(SessionController session) => GoRouter(
         // Full-screen routes above the tab bar.
         GoRoute(path: '/errands/:id', builder: (_, state) => ErrandDetailScreen(id: state.pathParameters['id']!)),
         GoRoute(path: '/notifications', builder: (_, __) => const NotificationsScreen(errandPath: '/errands')),
+        GoRoute(path: '/delete-account', builder: (_, __) => const DeleteAccountScreen(errandPath: '/errands')),
       ],
     );

@@ -95,11 +95,15 @@ export default function FAQPage() {
         },
         {
           q: "Can I track my errand in real-time?",
-          a: "Yes! Once a runner accepts your errand, you can track their live location on the map, see ETA updates, and chat with them directly.",
+          a: "You see each step as it happens: when a runner accepts, sets off and delivers. You can write to them or call them from the errand. There is no map of where they are.",
         },
         {
           q: "What if I'm not satisfied with the runner?",
           a: "You can rate and review the runner after completion. If there's a serious issue, report it to support. We take all complaints seriously and may suspend or remove runners who violate our standards.",
+        },
+        {
+          q: "How do I delete my account?",
+          a: "Open Profile in the app and choose Delete account. We switch your account off straight away and erase it after 30 days. Until then you can sign in and keep it. The page Delete your account, linked at the bottom of our home page, says what we erase and what we keep.",
         },
       ],
     },

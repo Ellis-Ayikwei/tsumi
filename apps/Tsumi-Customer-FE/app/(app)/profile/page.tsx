@@ -16,11 +16,12 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from "@tsumi/ui/components/drawer";
-import { Bell, ChevronRight, Headset, LogOut, Pencil, Wallet } from "@tsumi/ui/components/icons";
+import { Bell, ChevronRight, Headset, LogOut, Pencil, Trash, Wallet } from "@tsumi/ui/components/icons";
 import { Input } from "@tsumi/ui/components/input";
 import { Label } from "@tsumi/ui/components/label";
 import { AppHeader } from "@tsumi/ui/components/mobile-shell";
 import { useSession } from "@tsumi/ui/components/session-gate";
+import { SiteLink } from "@tsumi/ui/components/site-link";
 import { ApiError } from "@tsumi/ui/lib/api";
 import type { SessionUser } from "@tsumi/ui/lib/types";
 
@@ -132,6 +133,11 @@ export default function ProfilePage() {
             </Link>
           ))}
           <ChangePasswordSheet client={client} />
+          <Link href="/delete-account" className="flex items-center gap-3 px-5 py-4">
+            <Trash className="h-5 w-5" aria-hidden />
+            <span className="flex-1">Delete account</span>
+            <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden />
+          </Link>
         </section>
 
         <Button
@@ -146,6 +152,9 @@ export default function ProfilePage() {
         >
           <LogOut /> Sign out
         </Button>
+        <p className="pb-2 text-center text-sm text-muted-foreground">
+          <SiteLink page="terms">Terms</SiteLink> and <SiteLink page="privacy">Privacy policy</SiteLink>
+        </p>
       </div>
     </>
   );

@@ -204,7 +204,8 @@ export default function OverviewPage() {
                 rows={[
                   { label: "Customers", value: people.customers.toLocaleString(), href: "/users?user_type=customer" },
                   { label: "Runners", value: people.agents.toLocaleString(), href: "/users?user_type=agent" },
-                  { label: "Suspended", value: people.suspended.toLocaleString(), href: "/users?is_active=false" },
+                  { label: "Suspended", value: people.suspended.toLocaleString(), href: "/users?state=suspended" },
+                  { label: "Being deleted", value: people.leaving.toLocaleString(), href: "/users?state=leaving" },
                   { label: "Joined in the last 30 days", value: people.new_last_30d.toLocaleString(), href: "/users" },
                 ]}
               />

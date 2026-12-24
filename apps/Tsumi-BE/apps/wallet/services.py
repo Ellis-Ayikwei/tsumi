@@ -201,11 +201,16 @@ def deposits_needing_a_person():
 # Withdrawals (manual MoMo payout by an admin) ---------------------------------
 
 
-@transaction.atomic
 def request_withdrawal(user, amount_pesewas, network, momo_number) -> Withdrawal:
     minimum = current_rules().min_withdrawal_pesewas
     if amount_pesewas < minimum:
         raise ValidationError({"amount_pesewas": f"The minimum withdrawal is GHS {minimum / 100:.2f}."})
+    return withdraw(user, amount_pesewas, network, momo_number)
+
+
+@transaction.atomic
+def withdraw(user, amount_pesewas, network, momo_number) -> Withdrawal:
+    """Any amount, however small: the last of someone's money when their account is deleted."""
     wallet = user_wallet(user.id)
     withdrawal = Withdrawal.objects.create(
         wallet=wallet, amount_pesewas=amount_pesewas, network=network, momo_number=momo_number
@@ -219,9 +224,18 @@ def request_withdrawal(user, amount_pesewas, network, momo_number) -> Withdrawal
         actor=user,
     )
     notify_staff(
-        "money", "staff_withdrawal", "A withdrawal to pay", f"GHS {amount_pesewas / 100:.2f} for {user.get_full_name()}"
+        "money", "staff_withdrawal", "A withdrawal to pay",
+        f"GHS {amount_pesewas / 100:.2f} to {withdrawal.get_network_display()}",
     )
     return withdrawal
+
+
+def lock_balance(user_id) -> int:
+    """Someone's balance, held as it is until the transaction ends. Locks what paying it out
+    needs too, in the same order as transfer()."""
+    wallet_ids = [user_wallet(user_id).id, system_wallet(Wallet.Kind.PAYOUT_CLEARING).id]
+    rows = Wallet.objects.select_for_update().filter(pk__in=wallet_ids).order_by("pk")
+    return dict(rows.values_list("pk", "balance_pesewas"))[wallet_ids[0]]
 
 
 @transaction.atomic

@@ -11,6 +11,13 @@ export function formatDateTime(iso: string | null | undefined): string {
   return iso ? dateTime.format(new Date(iso)) : "-";
 }
 
+const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Accra" });
+
+/** 23 January 2027 */
+export function formatDay(iso: string): string {
+  return day.format(new Date(iso));
+}
+
 export function fullName(u: { first_name: string; last_name: string; email: string }): string {
   return `${u.first_name} ${u.last_name}`.trim() || u.email;
 }

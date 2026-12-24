@@ -6,7 +6,7 @@ Django REST API for Tsumi. Layout mirrors ScrubiMail-BE:
 backend/        settings, urls, celery, error envelope, test_settings
 apps/
   Basemodel/    abstract model: UUID id, created_at, updated_at
-  User/         User (customer | agent | admin), AgentProfile (KYC), /agents/ endpoints, staff access (`access.py`)
+  User/         User (customer | agent | admin), AgentProfile (KYC), /agents/ endpoints, staff access (`access.py`), deleting accounts (`deletion.py`)
   Authentication/  register, login, refresh, logout, me, change password (JWT)
   wallet/       Wallet, LedgerEntry, Deposit (Paystack), Withdrawal (manual MoMo payout)
   errand/       Errand, ErrandEvent, EscrowHold, Rating, pricing rule, lifecycle service
@@ -74,7 +74,8 @@ Codes: `validation_error`, `authentication_required`, `invalid_credentials`,
 `permission_denied`, `not_found`, `conflict` (someone else acted first or an
 illegal status change), `insufficient_funds` (meta has `shortfall_pesewas`),
 `payment_provider_error`, `payments_not_configured`, `files_not_configured`,
-`files_unavailable`, `rate_limit_exceeded`.
+`files_unavailable`, `account_being_deleted` (meta has `deletes_at` and `can_keep`),
+`rate_limit_exceeded`.
 
 Public endpoints (everything else requires a JWT):
 `POST auth/register/`, `POST auth/login/`, `POST auth/refresh_token/`,
@@ -82,7 +83,7 @@ Public endpoints (everything else requires a JWT):
 
 | Area | Endpoints |
 |---|---|
-| Auth | `auth/register/`, `auth/login/`, `auth/refresh_token/`, `auth/logout/`, `auth/user/` (GET/PATCH), `auth/change-password/` |
+| Auth | `auth/register/`, `auth/login/`, `auth/refresh_token/`, `auth/logout/`, `auth/user/` (GET/PATCH), `auth/change-password/`, `auth/delete-account/` (GET, POST) |
 | Agents | `agents/me/` (GET/PATCH availability, vehicle), `agents/me/kyc/` (POST multipart) |
 | Errands | `errands/` (GET, POST), `errands/<id>/`, `errands/<id>/accept|release|start|deliver|confirm|cancel|rate/` |
 | Wallet | `wallet/`, `wallet/ledger/`, `wallet/deposits/`, `wallet/deposits/<reference>/`, `wallet/withdrawals/` |
@@ -131,5 +132,13 @@ with the addresses of the customer and runner apps:
 }]
 ```
 
-Background: `celery -A backend worker` and one `celery -A backend beat`
-(reconciles Paystack deposits whose webhook never arrived, every 10 minutes).
+Deleting an account (`apps/User/deletion.py`): `auth/delete-account/` switches it off at
+once, signs it out everywhere and pays out the wallet. For 30 days, signing in with
+`"restore": true` brings it back; without it, `auth/login/` answers `account_being_deleted`.
+After that a job empties everything personal, in the database and in the bucket. Amounts,
+dates and payment references stay, without a name. It waits, and tells staff, while money of
+the person is still unsettled or the files can't be reached. When you add a column that can
+hold something about a person, empty it in `erase()` and list it in `apps/User/tests.py`.
+
+Background: `celery -A backend worker` and one `celery -A backend beat` (every 10 minutes it
+looks for Paystack deposits whose webhook never arrived, and every hour for accounts to erase).

@@ -30,6 +30,7 @@ class StaffAction(Basemodel):
         USER_EDITED = "user_edited", "Changed someone's details"
         USER_SUSPENDED = "user_suspended", "Suspended an account"
         USER_REACTIVATED = "user_reactivated", "Reactivated an account"
+        DELETION_STARTED = "deletion_started", "Started deleting an account"
         USER_MESSAGED = "user_messaged", "Sent a message"
         PASSWORD_LINK_SENT = "password_link_sent", "Sent a password link"
         BADGE_GIVEN = "badge_given", "Gave a badge"

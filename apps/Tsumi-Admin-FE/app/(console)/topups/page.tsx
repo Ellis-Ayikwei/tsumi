@@ -24,7 +24,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useCan } from "@/lib/access";
 import { api, ApiError } from "@/lib/api";
 import { useFilters } from "@/lib/filters";
-import { formatDateTime, fullName, timeAgo } from "@/lib/format";
+import { formatDateTime, fullName, isErased, timeAgo } from "@/lib/format";
 import { formatGhs } from "@/lib/money";
 import type { AdminDeposit, DepositCheck } from "@/lib/types";
 
@@ -195,7 +195,9 @@ export default function TopUpsPage() {
                 <TableRow key={deposit.id}>
                   <TableCell>
                     <PersonLink user={deposit.user} className="font-medium" />
-                    <div className="text-xs text-muted-foreground">{deposit.user.phone_number ?? deposit.user.email}</div>
+                    {!isErased(deposit.user) && (
+                      <div className="text-xs text-muted-foreground">{deposit.user.phone_number ?? deposit.user.email}</div>
+                    )}
                     <div className="mt-1 space-y-1 text-xs text-muted-foreground sm:hidden">
                       <StatusBadge status={deposit.status} />
                       <div>{explain(deposit)}</div>

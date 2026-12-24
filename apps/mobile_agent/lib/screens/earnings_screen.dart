@@ -197,13 +197,7 @@ class _WithdrawBodyState extends ConsumerState<_WithdrawBody> {
         AmountField(controller: _amount),
         InlineError(problem),
         const SizedBox(height: 16),
-        ChoicePills<String>(
-          options: const [Choice('mtn', 'MTN MoMo'), Choice('telecel', 'Telecel Cash'), Choice('airteltigo', 'AirtelTigo')],
-          value: _network,
-          onChanged: (n) => setState(() => _network = n),
-        ),
-        const SizedBox(height: 12),
-        TsumiField(controller: _momo, label: 'MoMo number', hint: '024 123 4567', keyboardType: TextInputType.phone),
+        MomoFields(network: _network, onNetworkChanged: (n) => setState(() => _network = n), number: _momo),
         InlineError(_error),
         const SizedBox(height: 20),
         TsumiButton(

@@ -335,6 +335,9 @@ into my commit, and a checkout or stash can wipe hours of work.
 - Admin endpoints: declare who gets in with `staff_can(area)` (`apps/User/access.py`), list the endpoint in
   `WHO_GETS_IN` in `apps/admin/tests.py`, and write down every change with `record()` (`apps/admin/models.py`)
   in the same transaction.
+- Deleting an account: `apps/User/deletion.py`. Off at once, 30 days to come back, then `erase()` empties
+  everything personal and keeps the books. A new column that can hold something about a person goes into
+  `erase()` and into the lists at the top of `apps/User/tests.py`.
 - Database is PostGIS (GeoDjango). Service areas (`apps/geo`) decide where errands can be pinned:
   `is_served()` in `apps/geo/services.py` is the rule; admins manage areas at `/admin/service-areas`.
   `python manage.py seed_service_areas` adds Ghana's regions and main towns, switched off.

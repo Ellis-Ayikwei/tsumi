@@ -109,33 +109,36 @@ class _JobDetailScreenState extends ConsumerState<JobDetailScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 14),
-        TsumiCard(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final (i, s) in j.route.indexed)
-                StopRow(
-                  isPickup: s.isPickup,
-                  first: i == 0,
-                  last: i == j.route.length - 1,
-                  center: 18,
-                  child: _Stop('${i + 1}. ${s.isPickup ? 'Pickup' : 'Drop-off'}', s.address, s.point, note: s.note),
-                ),
-              if (j.route.length > 1)
-                TextButton.icon(
-                  onPressed: () => openRoute(j.route),
-                  icon: const Icon(TsumiIcons.navigate),
-                  label: const Text('Directions for the whole route'),
-                ),
-              if (j.description.isNotEmpty) ...[
-                const Divider(height: 24),
-                Text(j.description, style: TextStyle(color: c.mutedForeground)),
+        // A customer who deleted their account takes the addresses with them.
+        if (j.route.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          TsumiCard(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final (i, s) in j.route.indexed)
+                  StopRow(
+                    isPickup: s.isPickup,
+                    first: i == 0,
+                    last: i == j.route.length - 1,
+                    center: 18,
+                    child: _Stop('${i + 1}. ${s.isPickup ? 'Pickup' : 'Drop-off'}', s.address, s.point, note: s.note),
+                  ),
+                if (j.route.length > 1)
+                  TextButton.icon(
+                    onPressed: () => openRoute(j.route),
+                    icon: const Icon(TsumiIcons.navigate),
+                    label: const Text('Directions for the whole route'),
+                  ),
+                if (j.description.isNotEmpty) ...[
+                  const Divider(height: 24),
+                  Text(j.description, style: TextStyle(color: c.mutedForeground)),
+                ],
               ],
-            ],
+            ),
           ),
-        ),
+        ],
         const SizedBox(height: 18),
         if (j.status == 'accepted') ...[
           TsumiButton(

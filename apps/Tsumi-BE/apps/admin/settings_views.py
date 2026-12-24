@@ -50,7 +50,9 @@ def me(request):
     queues = {
         "errands": ("errands", Errand.objects.filter(needs_a_person())),
         "disputes": ("disputes", Dispute.objects.filter(status=Dispute.Status.OPEN)),
-        "runners": ("runners", AgentProfile.objects.filter(kyc_status=AgentProfile.KycStatus.PENDING)),
+        "runners": (
+            "runners", AgentProfile.objects.filter(kyc_status=AgentProfile.KycStatus.PENDING, user__deletion=None)
+        ),
         "withdrawals": ("money", Withdrawal.objects.filter(status=Withdrawal.Status.PENDING)),
         "topups": ("money", deposits_needing_a_person()),
     }

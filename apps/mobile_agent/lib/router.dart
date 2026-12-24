@@ -70,5 +70,6 @@ GoRouter buildRouter(SessionController session) => GoRouter(
         GoRoute(path: '/jobs/:id', builder: (_, state) => JobDetailScreen(id: state.pathParameters['id']!)),
         GoRoute(path: '/verify', builder: (_, __) => const VerifyScreen()),
         GoRoute(path: '/notifications', builder: (_, __) => const NotificationsScreen(errandPath: '/jobs')),
+        GoRoute(path: '/delete-account', builder: (_, __) => const DeleteAccountScreen(errandPath: '/jobs')),
       ],
     );

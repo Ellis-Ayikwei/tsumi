@@ -23,7 +23,7 @@ RETRY = {
 }
 
 
-def _send(user, *, subject, body, action, url, note, key, tag, to_email=None):
+def _send(user, *, subject, body, note, key, tag, action="", url="", to_email=None):
     context = {"name": user.first_name, "subject": subject, "body": body, "action": action, "url": url, "note": note}
     scrubimail.send(
         to_email=to_email or user.email,
@@ -42,10 +42,11 @@ def _app_url(user):
 
 @shared_task(**RETRY)
 def email_notification(notification_id):
-    notification = Notification.objects.select_related("user").get(pk=notification_id)
-    user = notification.user
-    if not user.is_active:
+    notification = Notification.objects.select_related("user").filter(pk=notification_id).first()
+    # Gone when the person kept or lost their account while this was waiting to be sent.
+    if notification is None or not notification.user.can_get_in:
         return
+    user = notification.user
     if notification.errand_id:
         action, path = "Open errand", f"/{'jobs' if user.is_agent else 'errands'}/{notification.errand_id}"
     else:
@@ -56,7 +57,7 @@ def email_notification(notification_id):
         body=notification.body,
         action=action,
         url=_app_url(user) + path,
-        note="You get this email because it is about your errands or your money on Tsumi.",
+        note="You get this email because it is about your account, your errands or your money on Tsumi.",
         key=f"notification-{notification.id}",
         tag=notification.kind,
     )
@@ -66,7 +67,7 @@ def email_notification(notification_id):
 def email_password_reset(user_id, request_id):
     """`request_id` is unique per request, so asking again sends a new email but a retry does not."""
     user = User.objects.get(pk=user_id)
-    if not user.is_active:
+    if not user.can_get_in:
         return
     uid = urlsafe_base64_encode(force_bytes(user.pk))
     token = default_token_generator.make_token(user)
@@ -97,6 +98,22 @@ def email_address_changed(user_id, old_email, change_id):
         key=f"email-changed-{change_id}",
         tag="email_changed",
         to_email=old_email,
+    )
+
+
+@shared_task(**RETRY)
+def email_account_deleted(email, first_name, deletion_id):
+    """The last email someone gets. Their account no longer knows who they were, so the
+    address and the name come along."""
+    _send(
+        User(email=email, first_name=first_name),
+        subject="Your Tsumi account is deleted",
+        body="Your name, email address, phone number, ID, addresses and chats are erased, and nobody can bring "
+        "them back. We keep the amounts and dates of your payments, without your name, because a business has "
+        "to keep its books.",
+        note="You can sign up again with this email address whenever you like.",
+        key=f"account-deleted-{deletion_id}",
+        tag="account_deleted",
     )
 
 

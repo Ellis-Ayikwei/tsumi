@@ -48,6 +48,8 @@ export interface AgentMe extends AgentProfile {
 export interface PublicUser {
   id: string;
   display_name: string;
+  /** Their account was deleted, and with it the chat. They can't be rated anymore. */
+  is_deleted: boolean;
 }
 
 export interface ErrandEvent {
@@ -181,6 +183,16 @@ export interface Withdrawal {
   rejection_reason: string;
   created_at: string;
   reviewed_at: string | null;
+}
+
+/** What deleting the account would mean right now. */
+export interface AccountDeletionInfo {
+  recovery_days: number;
+  /** When it would be erased, if the person asks for it now. */
+  deletes_at: string;
+  balance_pesewas: number;
+  pending_withdrawals_pesewas: number;
+  running_errands: { id: string; title: string; status: ErrandStatus }[];
 }
 
 export interface AppNotification {

@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, CircleDot, Clock, RotateCcw, Split, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CircleDot, Clock, RotateCcw, Split, Trash2, XCircle } from "lucide-react";
 
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { humanize } from "@/lib/format";
@@ -27,6 +27,8 @@ const TONES: Record<string, { variant: Tone; Icon: typeof CircleDot; label?: str
   resolved: { variant: "success", Icon: CheckCircle2 },
   active: { variant: "success", Icon: CheckCircle2 },
   suspended: { variant: "destructive", Icon: XCircle },
+  leaving: { variant: "warning", Icon: Clock, label: "Being deleted" },
+  deleted: { variant: "secondary", Icon: Trash2 },
   invited: { variant: "warning", Icon: Clock },
   refund_customer: { variant: "secondary", Icon: RotateCcw, label: "Customer refunded" },
   release_agent: { variant: "success", Icon: CheckCircle2, label: "Runner paid" },

@@ -39,12 +39,14 @@ import { formatGhs, parseGhsToPesewas } from "@/lib/money";
 import type {
   AdminDispute,
   AdminErrand,
+  AdminUser,
   AdminUserDetail,
   LedgerEntry,
   Review,
   TrustBadge,
   VehicleType,
 } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 type Details = Pick<AdminUserDetail, "first_name" | "last_name" | "email"> & { phone_number: string; vehicle_type?: VehicleType };
 
@@ -213,8 +215,10 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
       </>
     );
   const u = user.data;
+  const { state, deletion } = u;
+  const deleted = state === "deleted";
   const profile = u.agent_profile;
-  const manage = can("users", "manage");
+  const manage = can("users", "manage") && !deleted;
   // Only an owner changes another staff member's account.
   const manageThis = manage && (!u.is_staff || me.is_owner);
   const latest = { user: id, page_size: "5" };
@@ -226,17 +230,17 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
         description={`${PERSON_TYPES[u.user_type]}, joined ${formatDateTime(u.date_joined)}`}
         actions={
           <>
-            <StatusBadge status={u.is_active ? "active" : "suspended"} />
-            {u.user_type === "customer" && u.is_active && can("errands", "manage") && (
+            <StatusBadge status={state} />
+            {u.user_type === "customer" && state === "active" && can("errands", "manage") && (
               <Button asChild variant="outline" size="sm">
                 <Link href={`/errands/new?customer=${id}`}>Post an errand</Link>
               </Button>
             )}
-            {manage && u.is_active && (
+            {manage && state === "active" && (
               <MessageDialog user={u} trigger={<Button variant="outline" size="sm">Send a message</Button>} />
             )}
             {manageThis && <EditDetailsDialog user={u} onDone={refresh} />}
-            {manage && u.is_active && !u.is_staff && (
+            {manage && state !== "suspended" && !u.is_staff && (
               <ConfirmDialog
                 trigger={<Button variant="outline" size="sm">Send a password link</Button>}
                 title={`Send ${fullName(u)} a password link?`}
@@ -249,24 +253,45 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
                 }}
               />
             )}
-            {manageThis && id !== me.id && (
+            {manageThis && id !== me.id && state !== "active" && (
               <ConfirmDialog
-                trigger={
-                  <Button variant={u.is_active ? "destructive" : "default"} size="sm">
-                    {u.is_active ? "Suspend" : "Reactivate"}
-                  </Button>
-                }
-                title={u.is_active ? `Suspend ${fullName(u)}?` : `Reactivate ${fullName(u)}?`}
-                description={
-                  u.is_active
-                    ? "They are signed out on their next request and cannot log in. Their wallet and errands are kept."
-                    : "They can log in again immediately."
-                }
-                confirmLabel={u.is_active ? "Suspend" : "Reactivate"}
-                confirmVariant={u.is_active ? "destructive" : "default"}
+                trigger={<Button size="sm">{deletion ? "Keep account" : "Reactivate"}</Button>}
+                title={deletion ? `Keep ${fullName(u)}'s account?` : `Reactivate ${fullName(u)}?`}
+                description={`${deletion ? "It isn't deleted anymore. " : ""}They can log in again immediately.`}
+                confirmLabel={deletion ? "Keep account" : "Reactivate"}
                 onConfirm={async () => {
-                  await api(`/admin/users/${id}/${u.is_active ? "suspend" : "reactivate"}/`, { method: "POST" });
-                  toast.success(u.is_active ? "Account suspended." : "Account reactivated.");
+                  await api(`/admin/users/${id}/reactivate/`, { method: "POST" });
+                  toast.success(deletion ? "Account kept." : "Account reactivated.");
+                  refresh();
+                }}
+              />
+            )}
+            {manageThis && id !== me.id && state !== "suspended" && (
+              <ConfirmDialog
+                trigger={<Button variant="destructive" size="sm">Suspend</Button>}
+                title={`Suspend ${fullName(u)}?`}
+                description={`${
+                  deletion ? "The account isn't deleted anymore, but it stays switched off." : "They are signed out on their next request and cannot log in."
+                } Their wallet and errands are kept.`}
+                confirmLabel="Suspend"
+                confirmVariant="destructive"
+                onConfirm={async () => {
+                  await api(`/admin/users/${id}/suspend/`, { method: "POST" });
+                  toast.success("Account suspended.");
+                  refresh();
+                }}
+              />
+            )}
+            {manage && !u.is_staff && !deletion && (
+              <ConfirmDialog
+                trigger={<Button variant="outline" size="sm">Delete account</Button>}
+                title={`Delete ${fullName(u)}'s account?`}
+                description="For someone who can't do it in the app. Make sure it is really them who asks. The account is switched off now, and they get an email with the day it is erased. Until then you can still keep it for them."
+                confirmLabel="Delete account"
+                confirmVariant="destructive"
+                onConfirm={async () => {
+                  const { deletion: started } = await api<AdminUser>(`/admin/users/${id}/delete/`, { method: "POST" });
+                  toast.success(`It will be deleted on ${formatDateTime(started?.due_at)}.`);
                   refresh();
                 }}
               />
@@ -274,19 +299,44 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
           </>
         }
       />
+      {deletion && (
+        <div
+          className={cn(
+            "mb-4 rounded-lg px-4 py-3 text-sm",
+            deleted ? "bg-muted" : "bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-100"
+          )}
+        >
+          <p className="font-medium">
+            {deleted
+              ? `This account was deleted on ${formatDateTime(deletion.done_at)}.`
+              : `This account ${deletion.held_up_by ? "was due to" : "will"} be deleted on ${formatDateTime(deletion.due_at)}.`}
+          </p>
+          <p>
+            {deleted
+              ? "Everything personal is erased. The amounts, dates and references of its payments stay for the books, without a name."
+              : deletion.held_up_by
+                ? `${deletion.held_up_by} Once that is settled, it is erased within the hour.`
+                : deletion.by_staff
+                  ? `Staff started this on ${formatDateTime(deletion.created_at)}. Until then only staff can keep it.`
+                  : `They asked for it on ${formatDateTime(deletion.created_at)}. Until then they can sign in and keep it.`}
+          </p>
+        </div>
+      )}
       <div className="grid gap-4 md:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))]">
-        <Card>
-          <CardHeader><CardTitle className="text-base">Contact</CardTitle></CardHeader>
-          <CardContent className="space-y-1 text-sm">
-            <div className="break-all">{u.email}</div>
-            <div>{u.phone_number ? <a href={`tel:${u.phone_number}`} className="underline">{u.phone_number}</a> : "No phone"}</div>
-            <div className="text-muted-foreground">{u.last_login ? `Last signed in ${timeAgo(u.last_login)}` : "Never signed in"}</div>
-          </CardContent>
-        </Card>
+        {!deleted && (
+          <Card>
+            <CardHeader><CardTitle className="text-base">Contact</CardTitle></CardHeader>
+            <CardContent className="space-y-1 text-sm">
+              <div className="break-all">{u.email}</div>
+              <div>{u.phone_number ? <a href={`tel:${u.phone_number}`} className="underline">{u.phone_number}</a> : "No phone"}</div>
+              <div className="text-muted-foreground">{u.last_login ? `Last signed in ${timeAgo(u.last_login)}` : "Never signed in"}</div>
+            </CardContent>
+          </Card>
+        )}
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0">
             <CardTitle className="text-base">Wallet</CardTitle>
-            {can("balances", "manage") && id !== me.id && <AdjustWalletDialog user={u} onDone={refresh} />}
+            {can("balances", "manage") && !deleted && id !== me.id && <AdjustWalletDialog user={u} onDone={refresh} />}
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-semibold">{formatGhs(u.balance_pesewas ?? 0)}</div>
@@ -305,7 +355,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0">
               <CardTitle className="text-base">As a runner</CardTitle>
-              <StatusBadge status={profile.kyc_status} />
+              {!deleted && <StatusBadge status={profile.kyc_status} />}
             </CardHeader>
             <CardContent className="space-y-1 text-sm">
               <div>
@@ -316,14 +366,14 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
                   ? `Rated ${formatRating(u.stats.avg_rating_centi)} in ${countOf(u.stats.ratings_count, "review")}`
                   : "No ratings yet"}
               </div>
-              <div>{VEHICLES[profile.vehicle_type]}, {profile.is_available ? "working now" : "not working now"}</div>
-              {can("runners") && (
+              {!deleted && <div>{VEHICLES[profile.vehicle_type]}, {profile.is_available ? "working now" : "not working now"}</div>}
+              {can("runners") && !deleted && (
                 <Link href={`/agents?show=all&q=${encodeURIComponent(u.email)}`} className="underline">Their ID and verification</Link>
               )}
             </CardContent>
           </Card>
         )}
-        {profile && (
+        {profile && !deleted && (
           <Card>
             <CardHeader><CardTitle className="text-base">Trust badges</CardTitle></CardHeader>
             <CardContent className="flex flex-wrap gap-2">
@@ -361,7 +411,7 @@ export default function UserDetailPage({ params }: { params: Promise<{ id: strin
       {/* What other staff wrote comes first on a phone, and beside the rest on a wide screen. */}
       <div className="mt-4 grid items-start gap-4 lg:grid-cols-3">
         <div className="lg:order-last">
-          <StaffNotes about="user" id={id} />
+          <StaffNotes about="user" id={id} closed={deleted} />
         </div>
         <div className="grid min-w-0 gap-4 lg:col-span-2">
           {can("errands") && !u.is_staff && (

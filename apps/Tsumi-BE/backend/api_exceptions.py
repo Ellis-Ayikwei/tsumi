@@ -4,6 +4,8 @@ Views and services raise these instead of hand-building error responses, so
 every error flows through custom_exception_handler and the single envelope.
 """
 
+from django.utils import timezone
+from django.utils.formats import date_format
 from rest_framework import status
 from rest_framework.exceptions import APIException
 
@@ -34,6 +36,27 @@ class PaymentProviderError(APIException):
     status_code = status.HTTP_502_BAD_GATEWAY
     default_detail = "The payment provider did not respond. No money was taken. Try again."
     error_code = "payment_provider_error"
+
+
+class AccountBeingDeleted(APIException):
+    """The email and password are right, but the account is switched off and waits to be erased."""
+
+    status_code = status.HTTP_409_CONFLICT
+    error_code = "account_being_deleted"
+
+    def __init__(self, deletion):
+        day = date_format(deletion.due_at, "j F Y")
+        if deletion.can_be_kept:
+            detail = f"This account will be deleted on {day}. You can still keep it until then."
+        elif deletion.due_at > timezone.now():
+            detail = f"This account will be deleted on {day}. To keep it, write to support@tsumi.app before then."
+        else:
+            detail = (
+                "This account is being deleted and can't be kept anymore. "
+                "If there is still money in it, write to support@tsumi.app."
+            )
+        super().__init__(detail)
+        self.extra_meta = {"deletes_at": deletion.due_at, "can_keep": deletion.can_be_kept}
 
 
 class EmailNotConfigured(APIException):

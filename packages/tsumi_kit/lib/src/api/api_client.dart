@@ -258,8 +258,9 @@ class TsumiApi {
     return SessionUser.fromJson(data['user'] as Json);
   }
 
-  Future<SessionUser> login(String email, String password) =>
-      _authenticate('/auth/login/', {'email': email, 'password': password});
+  /// [restore] keeps an account that is being deleted. Without it that fails with `can_keep` in the meta.
+  Future<SessionUser> login(String email, String password, {bool restore = false}) =>
+      _authenticate('/auth/login/', {'email': email, 'password': password, 'restore': restore});
 
   Future<SessionUser> register(Json payload) => _authenticate('/auth/register/', payload);
 

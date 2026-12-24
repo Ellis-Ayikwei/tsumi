@@ -23,18 +23,24 @@ class SessionController extends ChangeNotifier {
   final String wrongTypeMessage;
 
   SessionUser? _user;
+  bool _signedIn = false;
   bool _ready = false;
   bool _restoring = false;
   ApiError? _restoreError;
+  String? _farewell;
 
+  /// Stays known after signing out, because the screens that show it are still sliding away.
   SessionUser? get user => _user;
+  bool get signedIn => _signedIn;
   bool get ready => _ready;
-  bool get signedIn => _user != null;
   bool get restoring => _restoring;
 
   /// Set while the stored session could not be checked (offline, server down);
   /// the app stays on the splash screen instead of signing the user out.
   ApiError? get restoreError => _restoreError;
+
+  /// What the sign-in screen says to someone who just deleted their account.
+  String? get farewell => _farewell;
 
   /// Checks the stored session. Finishes no earlier than [hold], which lets the splash play out.
   Future<void> restore({Future<void>? hold}) async {
@@ -47,6 +53,7 @@ class SessionController extends ChangeNotifier {
         final user = SessionUser.fromJson(await api.get('/auth/user/') as Json);
         if (user.userType == requiredType) {
           _user = user;
+          _signedIn = true;
         } else {
           await api.logout();
         }
@@ -56,12 +63,10 @@ class SessionController extends ChangeNotifier {
       if (e.status == 0 || e.status == 429 || e.status >= 500) {
         _restoreError = e;
       } else {
-        _user = null;
         _ready = true;
       }
     } catch (_) {
       // Unreadable secure storage or an unexpected payload: start signed out.
-      _user = null;
       _ready = true;
     }
     await hold;
@@ -69,7 +74,8 @@ class SessionController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> login(String email, String password) async => _accept(await api.login(email, password));
+  Future<void> login(String email, String password, {bool restore = false}) async =>
+      _accept(await api.login(email, password, restore: restore));
 
   Future<void> register(Json payload) async => _accept(await api.register({...payload, 'user_type': requiredType}));
 
@@ -79,6 +85,8 @@ class SessionController extends ChangeNotifier {
       throw ApiError(403, 'wrong_app', wrongTypeMessage);
     }
     _user = user;
+    _signedIn = true;
+    _farewell = null;
     notifyListeners();
   }
 
@@ -90,13 +98,21 @@ class SessionController extends ChangeNotifier {
 
   Future<void> logout() async {
     await api.logout();
-    _user = null;
+    _signedIn = false;
+    notifyListeners();
+  }
+
+  /// The account is switched off, and the server has ended every session of it.
+  Future<void> accountDeleted(String farewell) async {
+    await api.tokens.clear();
+    _signedIn = false;
+    _farewell = farewell;
     notifyListeners();
   }
 
   void _signedOut() {
-    if (_user == null) return;
-    _user = null;
+    if (!_signedIn) return;
+    _signedIn = false;
     notifyListeners();
   }
 }

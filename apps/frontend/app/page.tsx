@@ -108,6 +108,7 @@ const FOOTER_LINKS = [
   { href: "/contact", label: "Contact" },
   { href: "/terms", label: "Terms" },
   { href: "/privacy", label: "Privacy" },
+  { href: "/delete-account", label: "Delete your account" },
 ];
 
 const jsonLd = {
