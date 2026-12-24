@@ -10,6 +10,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.errand.models import EscrowHold
+from apps.rules.models import current_rules
 
 from . import paystack, services
 from .models import Deposit, Withdrawal
@@ -24,7 +25,8 @@ logger = logging.getLogger(__name__)
 
 
 class WalletView(APIView):
-    """GET /wallet/ - balance plus money that is committed but not yet settled."""
+    """GET /wallet/ - balance, money that is committed but not yet settled, how much can be
+    added or taken out at a time, and why no errand can be posted right now, if that is so."""
 
     def get(self, request):
         wallet = services.user_wallet(request.user.id)
@@ -34,6 +36,7 @@ class WalletView(APIView):
         pending_withdrawals = Withdrawal.objects.filter(
             wallet=wallet, status=Withdrawal.Status.PENDING
         ).aggregate(total=Sum("amount_pesewas"))["total"]
+        rules = current_rules()
         return Response(
             {
                 "id": wallet.id,
@@ -41,6 +44,10 @@ class WalletView(APIView):
                 "balance_pesewas": wallet.balance_pesewas,
                 "held_in_escrow_pesewas": in_escrow or 0,
                 "pending_withdrawals_pesewas": pending_withdrawals or 0,
+                "min_deposit_pesewas": rules.min_deposit_pesewas,
+                "max_deposit_pesewas": rules.max_deposit_pesewas,
+                "min_withdrawal_pesewas": rules.min_withdrawal_pesewas,
+                "errands_paused": rules.paused_message,
             }
         )
 

@@ -6,7 +6,7 @@ from django.utils import timezone
 
 from backend.api_exceptions import PaymentProviderError, PaymentsNotConfigured
 
-from . import paystack, services
+from . import services
 from .models import Deposit
 
 logger = logging.getLogger(__name__)
@@ -24,13 +24,6 @@ def reconcile_pending_deposits(batch_size=100):
     ).order_by("created_at")[:batch_size]
     for deposit in pending:
         try:
-            data = paystack.verify_transaction(deposit.reference)
+            services.check_deposit(deposit)
         except (PaymentProviderError, PaymentsNotConfigured):
             logger.warning("Could not verify deposit %s; will retry next run", deposit.id)
-            continue
-        if data.get("status") == "success":
-            services.mark_deposit_succeeded(deposit.reference, data.get("amount"), data.get("currency"))
-        elif data.get("status") in ("failed", "abandoned") and deposit.created_at <= now - timedelta(hours=1):
-            Deposit.objects.filter(pk=deposit.pk, status=Deposit.Status.PENDING).update(
-                status=Deposit.Status.FAILED, failure_reason=data.get("status"), updated_at=now
-            )

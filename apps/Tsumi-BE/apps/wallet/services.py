@@ -12,14 +12,17 @@ same transaction.
 
 import logging
 import uuid
+from datetime import timedelta
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models import F
+from django.db.models import F, Q
 from django.utils import timezone
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
 
-from apps.notification.services import notify
+from apps.admin.models import StaffAction, record
+from apps.notification.services import notify, notify_staff
+from apps.rules.models import current_rules
 from backend.api_exceptions import Conflict, InsufficientFunds
 
 from . import paystack
@@ -28,6 +31,9 @@ from .models import Deposit, LedgerEntry, Wallet, Withdrawal
 logger = logging.getLogger(__name__)
 
 Entry = LedgerEntry.EntryType
+
+# Why a top-up failed when money did arrive, but not the amount or currency asked for.
+WRONG_AMOUNT = "amount_or_currency_mismatch"
 
 
 def user_wallet(user_id) -> Wallet:
@@ -118,9 +124,12 @@ def start_deposit(user, amount_pesewas) -> Deposit:
     return deposit
 
 
-def mark_deposit_succeeded(reference, amount_pesewas, currency):
+def mark_deposit_succeeded(reference, amount_pesewas, currency, *, agreed_pesewas=None, staff=None):
     """Credit a deposit once. Safe to call any number of times for the same
-    reference (webhook retries, reconciliation): only the first call credits."""
+    reference (webhook retries, reconciliation): only the first call credits.
+
+    An amount other than the one asked for is credited only when a staff member
+    has agreed to exactly that amount."""
     with transaction.atomic():
         deposit = Deposit.objects.select_for_update().filter(reference=reference).first()
         if deposit is None:
@@ -128,17 +137,31 @@ def mark_deposit_succeeded(reference, amount_pesewas, currency):
             return None
         if deposit.status == Deposit.Status.SUCCEEDED:
             return deposit
-        if amount_pesewas != deposit.amount_pesewas or currency != settings.TSUMI_CURRENCY:
-            deposit.status = Deposit.Status.FAILED
-            deposit.failure_reason = "amount_or_currency_mismatch"
-            deposit.save(update_fields=["status", "failure_reason", "updated_at"])
-            logger.error("Deposit %s amount/currency mismatch; not credited", deposit.id)
+        right_amount = amount_pesewas == deposit.amount_pesewas or (
+            agreed_pesewas is not None and amount_pesewas == agreed_pesewas
+        )
+        if currency != settings.TSUMI_CURRENCY or not right_amount:
+            if deposit.failure_reason != WRONG_AMOUNT:
+                deposit.status = Deposit.Status.FAILED
+                deposit.failure_reason = WRONG_AMOUNT
+                deposit.save(update_fields=["status", "failure_reason", "updated_at"])
+                logger.error("Deposit %s amount/currency mismatch; not credited", deposit.id)
+                notify_staff("money", "staff_topup", "A top-up arrived with the wrong amount", reference)
             return deposit
+        memo = reference
+        if amount_pesewas != deposit.amount_pesewas:
+            memo = f"{reference}, asked for GHS {deposit.amount_pesewas / 100:.2f}"
+        deposit.amount_pesewas = amount_pesewas
         deposit.status = Deposit.Status.SUCCEEDED
         deposit.paid_at = timezone.now()
         deposit.failure_reason = ""
-        deposit.save(update_fields=["status", "paid_at", "failure_reason", "updated_at"])
-        post_external(deposit.wallet_id, deposit.amount_pesewas, Entry.DEPOSIT, memo=reference)
+        deposit.save(update_fields=["amount_pesewas", "status", "paid_at", "failure_reason", "updated_at"])
+        post_external(deposit.wallet_id, amount_pesewas, Entry.DEPOSIT, memo=memo, actor=staff)
+        if staff:
+            record(
+                staff, "money", StaffAction.Action.TOPUP_CREDITED, user_id=deposit.wallet.user_id,
+                text=f"GHS {amount_pesewas / 100:.2f}, {memo}",
+            )
         notify(
             deposit.wallet.user_id,
             "deposit_succeeded",
@@ -148,15 +171,41 @@ def mark_deposit_succeeded(reference, amount_pesewas, currency):
         return deposit
 
 
+def check_deposit(deposit, *, agreed_pesewas=None, staff=None):
+    """Ask Paystack what became of a deposit and settle it if there is an answer.
+    Returns (deposit, Paystack's answer). If Paystack is down, nothing changes."""
+    answer = paystack.verify_transaction(deposit.reference)
+    now = timezone.now()
+    if answer.get("status") == "success":
+        deposit = mark_deposit_succeeded(
+            deposit.reference, answer.get("amount"), answer.get("currency"), agreed_pesewas=agreed_pesewas, staff=staff
+        )
+    # "abandoned" is also Paystack's word for a checkout that is still open, so give it an hour.
+    elif answer.get("status") in ("failed", "abandoned", "reversed") and deposit.created_at <= now - timedelta(hours=1):
+        Deposit.objects.filter(pk=deposit.pk, status=Deposit.Status.PENDING).update(
+            status=Deposit.Status.FAILED, failure_reason=answer["status"], updated_at=now
+        )
+        deposit.refresh_from_db()
+    return deposit, answer
+
+
+def deposits_needing_a_person():
+    """Paystack still has no answer hours after the job that asks it should have settled
+    the deposit, or money arrived that does not match what was asked for."""
+    return Deposit.objects.filter(
+        Q(status=Deposit.Status.PENDING, created_at__lte=timezone.now() - timedelta(hours=2))
+        | Q(status=Deposit.Status.FAILED, failure_reason=WRONG_AMOUNT)
+    )
+
+
 # Withdrawals (manual MoMo payout by an admin) ---------------------------------
 
 
 @transaction.atomic
 def request_withdrawal(user, amount_pesewas, network, momo_number) -> Withdrawal:
-    if amount_pesewas < settings.TSUMI_MIN_WITHDRAWAL_PESEWAS:
-        raise ValidationError(
-            {"amount_pesewas": f"Minimum withdrawal is {settings.TSUMI_MIN_WITHDRAWAL_PESEWAS} pesewas."}
-        )
+    minimum = current_rules().min_withdrawal_pesewas
+    if amount_pesewas < minimum:
+        raise ValidationError({"amount_pesewas": f"The minimum withdrawal is GHS {minimum / 100:.2f}."})
     wallet = user_wallet(user.id)
     withdrawal = Withdrawal.objects.create(
         wallet=wallet, amount_pesewas=amount_pesewas, network=network, momo_number=momo_number
@@ -169,6 +218,9 @@ def request_withdrawal(user, amount_pesewas, network, momo_number) -> Withdrawal
         memo=f"Withdrawal {withdrawal.id}",
         actor=user,
     )
+    notify_staff(
+        "money", "staff_withdrawal", "A withdrawal to pay", f"GHS {amount_pesewas / 100:.2f} for {user.get_full_name()}"
+    )
     return withdrawal
 
 
@@ -179,6 +231,8 @@ def settle_withdrawal(withdrawal_id, admin, *, approve, payout_reference="", rea
     withdrawal = Withdrawal.objects.select_for_update().select_related("wallet").get(pk=withdrawal_id)
     if withdrawal.status != Withdrawal.Status.PENDING:
         raise Conflict(f"Withdrawal is already {withdrawal.status}.")
+    if withdrawal.wallet.user_id == admin.id:
+        raise PermissionDenied("This is your own withdrawal. Someone else has to settle it.")
     clearing = system_wallet(Wallet.Kind.PAYOUT_CLEARING)
     if approve:
         post_external(

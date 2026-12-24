@@ -36,6 +36,12 @@ class PaymentProviderError(APIException):
     error_code = "payment_provider_error"
 
 
+class EmailNotConfigured(APIException):
+    status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    default_detail = "Email isn't set up on this server yet, so nothing was sent."
+    error_code = "email_not_configured"
+
+
 class PaymentsNotConfigured(APIException):
     status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     default_detail = "Online payments are not configured on this server."

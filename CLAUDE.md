@@ -327,9 +327,15 @@ into my commit, and a checkout or stash can wipe hours of work.
   Rates in basis points (`*_bps`). Balances change only in
   `apps/wallet/services.py` (transfer / post_external), which writes a ledger
   line in the same transaction.
+- Fee and limits: `current_rules()` in `apps/rules/models.py`, never their `TSUMI_*` settings directly.
+  Owners change them in the admin; each errand keeps the rate it was posted with.
 - Errand status edges live in `LEGAL_TRANSITIONS` in `apps/errand/services.py`.
+- Admin endpoints: declare who gets in with `staff_can(area)` (`apps/User/access.py`), list the endpoint in
+  `WHO_GETS_IN` in `apps/admin/tests.py`, and write down every change with `record()` (`apps/admin/models.py`)
+  in the same transaction.
 - Database is PostGIS (GeoDjango). Service areas (`apps/geo`) decide where errands can be pinned:
   `is_served()` in `apps/geo/services.py` is the rule; admins manage areas at `/admin/service-areas`.
+  `python manage.py seed_service_areas` adds Ghana's regions and main towns, switched off.
 - Commands:
   - Backend tests (need PostGIS + GDAL, so run in Docker locally): `docker compose run --rm backend-py python manage.py test --settings=backend.test_settings`
   - Admin: `cd apps/Tsumi-Admin-FE && npm run typecheck && npm run build`

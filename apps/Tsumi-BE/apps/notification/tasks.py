@@ -1,3 +1,6 @@
+import uuid
+from itertools import batched
+
 from celery import shared_task
 from django.conf import settings
 from django.contrib.auth.tokens import default_token_generator
@@ -20,10 +23,10 @@ RETRY = {
 }
 
 
-def _send(user, *, subject, body, action, url, note, key, tag):
+def _send(user, *, subject, body, action, url, note, key, tag, to_email=None):
     context = {"name": user.first_name, "subject": subject, "body": body, "action": action, "url": url, "note": note}
     scrubimail.send(
-        to_email=user.email,
+        to_email=to_email or user.email,
         to_name=f"{user.first_name} {user.last_name}".strip(),
         subject=subject,
         html=render_to_string("notification/email.html", context),
@@ -78,3 +81,41 @@ def email_password_reset(user_id, request_id):
         key=f"password-reset-{request_id}",
         tag="password_reset",
     )
+
+
+@shared_task(**RETRY)
+def email_address_changed(user_id, old_email, change_id):
+    """Tells the old address, in case its owner never asked for the change."""
+    user = User.objects.get(pk=user_id)
+    _send(
+        user,
+        subject="Your Tsumi account has a new email address",
+        body="Tsumi support changed the email address of your account. From now on you sign in with the new one.",
+        action="Open Tsumi",
+        url=_app_url(user),
+        note="If you didn't ask for this, write to support@tsumi.app right away.",
+        key=f"email-changed-{change_id}",
+        tag="email_changed",
+        to_email=old_email,
+    )
+
+
+@shared_task
+def announce(announcement_id, user_type, title, body):
+    """Write to every active customer or every active runner, in the app only. Each person's
+    notification takes its id from the announcement's, so running this twice sends it once."""
+    people = User.objects.filter(is_active=True, user_type=user_type).values_list("pk", flat=True)
+    for batch in batched(people.iterator(chunk_size=1000), 1000):
+        Notification.objects.bulk_create(
+            [
+                Notification(
+                    id=uuid.uuid5(uuid.UUID(announcement_id), str(person_id)),
+                    user_id=person_id,
+                    kind="announcement",
+                    title=title,
+                    body=body,
+                )
+                for person_id in batch
+            ],
+            ignore_conflicts=True,
+        )

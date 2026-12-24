@@ -1,7 +1,4 @@
-import uuid
-
 from django.contrib.auth import authenticate
-from django.core.cache import cache
 from django.db import IntegrityError, transaction
 from rest_framework import generics, permissions, status
 from rest_framework.exceptions import AuthenticationFailed, ValidationError
@@ -12,7 +9,7 @@ from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from apps.notification.tasks import email_password_reset
+from apps.notification.services import send_password_link
 from apps.User.models import AgentProfile, User
 from apps.User.serializer import UserSerializer
 from apps.wallet.services import user_wallet
@@ -121,9 +118,8 @@ class PasswordResetRequestView(AuthThrottleMixin, APIView):
         serializer = PasswordResetRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = User.objects.filter(email=serializer.validated_data["email"].lower(), is_active=True).first()
-        # One email per account per minute, so nobody can flood someone else's inbox.
-        if user and cache.add(f"password-reset:{user.pk}", 1, 60):
-            email_password_reset.delay(str(user.pk), uuid.uuid4().hex)
+        if user:
+            send_password_link(user)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

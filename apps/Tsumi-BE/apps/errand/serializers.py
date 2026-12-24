@@ -2,6 +2,7 @@ from django.conf import settings
 from rest_framework import serializers
 
 from apps.geo.services import coverage, refusal_message
+from apps.rules.models import current_rules
 from apps.User.serializer import PublicUserSerializer
 
 from .models import Errand, ErrandEvent, ErrandStop
@@ -134,10 +135,11 @@ class ErrandCreateSerializer(serializers.ModelSerializer):
         }
 
     def validate_price_pesewas(self, value):
-        low, high = settings.TSUMI_MIN_ERRAND_PRICE_PESEWAS, settings.TSUMI_MAX_ERRAND_PRICE_PESEWAS
+        rules = current_rules()
+        low, high = rules.min_errand_price_pesewas, rules.max_errand_price_pesewas
         if not low <= value <= high:
             raise serializers.ValidationError(
-                f"Price must be between GHS {low / 100:.2f} and GHS {high / 100:.2f}."
+                f"Must be between GHS {low / 100:.2f} and GHS {high / 100:.2f}."
             )
         return value
 
@@ -164,8 +166,8 @@ class ErrandCreateSerializer(serializers.ModelSerializer):
                 field = f"{stop['kind']}_lat" if legacy else f"stops.{i}.lat"
                 raise serializers.ValidationError({field: refusal_message(blocking)})
 
-        # Readers that predate stops see the first pickup and the last drop-off.
-        # Stops can't change after posting, so these copies never drift.
+        # Readers that predate stops see the first pickup and the last drop-off. Whoever writes
+        # the stops writes these copies with them, so the two never drift.
         first_pickup = next((st for st in stops if st["kind"] == ErrandStop.Kind.PICKUP), None)
         last_dropoff = next((st for st in reversed(stops) if st["kind"] == ErrandStop.Kind.DROPOFF), None)
         for prefix, stop in (("pickup", first_pickup), ("dropoff", last_dropoff)):
@@ -194,6 +196,11 @@ class ErrandCreateSerializer(serializers.ModelSerializer):
             if attrs.get(f"{kind}_address"):
                 stops.append({"kind": kind, "address": attrs[f"{kind}_address"], "lat": lat, "lng": lng, "note": ""})
         return stops
+
+
+class AcceptSerializer(serializers.Serializer):
+    # What the app showed that the runner would earn. Older installed apps don't send it.
+    agent_payout_pesewas = serializers.IntegerField(min_value=1, allow_null=True, default=None)
 
 
 class CancelSerializer(serializers.Serializer):

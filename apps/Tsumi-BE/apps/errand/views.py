@@ -6,6 +6,7 @@ from rest_framework.response import Response
 from . import services
 from .models import Errand
 from .serializers import (
+    AcceptSerializer,
     CancelSerializer,
     ErrandCreateSerializer,
     ErrandDetailSerializer,
@@ -68,7 +69,9 @@ class ErrandViewSet(
     @action(detail=True, methods=["post"])
     def accept(self, request, pk=None):
         self._check_visible()
-        services.accept(pk, request.user)
+        serializer = AcceptSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        services.accept(pk, request.user, serializer.validated_data["agent_payout_pesewas"])
         return self._respond(pk)
 
     @action(detail=True, methods=["post"])

@@ -56,6 +56,7 @@ class StatsTests(APITestCase):
                 "earned_by_runners_pesewas": None,
                 "avg_rating_centi": None,
                 "cities": [],
+                "commission_bps": 1500,
             },
         )
 
@@ -114,8 +115,8 @@ class StatsTests(APITestCase):
 
     def test_admin_sees_exact_totals(self):
         self.errand("completed", completed_at=timezone.now())
-        self.client.force_authenticate(make_user("admin@example.test", is_staff=True))
-        all_time = self.client.get(f"{API}/admin/stats/").data["all_time"]
+        self.client.force_authenticate(make_user("admin@example.test", is_staff=True, is_superuser=True))
+        all_time = self.client.get(f"{API}/admin/stats/").data["money"]["all_time"]
         self.assertEqual(all_time["completed_errands"], 1)
         self.assertEqual(all_time["earned_by_runners_pesewas"], 850)
         self.assertIsNone(all_time["avg_rating_centi"])

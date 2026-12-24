@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from apps.errand.models import Errand, Rating
 from apps.geo.models import ServiceArea
+from apps.rules.models import current_rules
 from apps.User.models import AgentProfile
 
 # Below these, a figure says little and gives away exact volumes, so the public gets null.
@@ -65,5 +66,6 @@ def public_stats():
                 "name", flat=True
             )
         ),
+        "commission_bps": current_rules().commission_bps,
         "as_of": timezone.now(),
     }

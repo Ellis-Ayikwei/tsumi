@@ -1,17 +1,20 @@
+import uuid
 from unittest.mock import Mock, patch
 
 import requests
 from celery.exceptions import Retry
 from django.db import transaction
 from django.test import TestCase, override_settings
+from rest_framework.test import APITestCase
 
 from apps.errand.models import Errand
-from apps.errand.tests import make_user
+from apps.errand.tests import API, make_user
+from apps.User.access import set_access
 from apps.User.models import User
 
 from .models import Notification
-from .services import notify
-from .tasks import email_notification
+from .services import notify, notify_staff
+from .tasks import announce, email_address_changed, email_notification
 
 POST = "apps.notification.scrubimail.requests.post"
 CONFIGURED = override_settings(
@@ -104,6 +107,12 @@ class NotificationEmailTests(TestCase):
                 email_notification.run(str(row.id))
                 post.assert_called_once()
 
+    @patch(POST, return_value=reply(202))
+    def test_a_changed_address_is_told_to_the_old_one(self, post):
+        email_address_changed(str(self.customer.pk), "old@example.test", "change-1")
+        self.assertIn("old@example.test", str(post.call_args))
+        self.assertNotIn(self.customer.email, str(post.call_args))
+
     @patch(POST)
     def test_nothing_is_sent_to_suspended_users_or_without_a_key(self, post):
         row = Notification.objects.create(user=self.customer, kind="deposit_succeeded", title="Wallet topped up")
@@ -112,3 +121,56 @@ class NotificationEmailTests(TestCase):
         User.objects.filter(pk=self.customer.pk).update(is_active=False)
         email_notification.run(str(row.id))
         post.assert_not_called()
+
+
+class StaffAndEveryoneTests(APITestCase):
+    def setUp(self):
+        self.owner = make_user("owner@example.test", User.UserType.ADMIN, is_staff=True, is_superuser=True)
+        self.customers = [make_user(f"customer{i}@example.test") for i in range(3)]
+        self.runner = make_user("runner@example.test", User.UserType.AGENT)
+
+    def told(self, kind):
+        return set(Notification.objects.filter(kind=kind).values_list("user", flat=True))
+
+    def test_only_staff_who_can_act_on_it_are_told(self):
+        can_act = make_user("disputes@example.test", is_staff=True)
+        set_access(can_act, {"disputes": "manage", "money": "manage"})
+        set_access(make_user("looks@example.test", is_staff=True), {"disputes": "see"})
+        set_access(make_user("other@example.test", is_staff=True), {"money": "manage"})
+        set_access(make_user("gone@example.test", is_staff=True, is_active=False), {"disputes": "manage"})
+        notify_staff("disputes", "staff_dispute", "New dispute")
+        self.assertEqual(self.told("staff_dispute"), {self.owner.pk, can_act.pk})
+        self.assertEqual(Notification.objects.count(), 2)
+
+    def test_an_announcement_reaches_each_person_once(self):
+        gone = self.customers.pop()
+        gone.is_active = False
+        gone.save()
+        self.client.force_authenticate(self.owner)
+        body = {"id": str(uuid.uuid4()), "audience": "customer", "title": "Closed on Friday", "body": "See you Saturday"}
+        with patch("apps.admin.settings_views.announce.delay", side_effect=announce) as delay:
+            for _ in range(2):
+                response = self.client.post(f"{API}/admin/announcements/", body, format="json")
+                self.assertEqual((response.status_code, response.data), (202, {"people": 2}))
+        self.assertEqual(delay.call_count, 2)
+        self.assertEqual(self.told("announcement"), {user.pk for user in self.customers})
+        self.assertEqual(Notification.objects.count(), 2)
+
+    def test_an_announcement_stopped_halfway_is_finished_without_repeats(self):
+        announcement = str(uuid.uuid4())
+        with patch("apps.notification.tasks.batched", side_effect=lambda people, n: [list(people)[:1]]):
+            announce(announcement, "customer", "Hello", "")
+        self.assertEqual(Notification.objects.count(), 1)
+        announce(announcement, "customer", "Hello", "")
+        self.assertEqual(Notification.objects.count(), 3)
+
+    def test_a_message_to_one_person(self):
+        self.client.force_authenticate(self.owner)
+        url = f"{API}/admin/users/{self.runner.pk}/message/"
+        self.assertEqual(self.client.post(url, {"title": "Your ID", "body": ""}, format="json").status_code, 400)
+        body = {"title": "Your ID", "body": "Please send a clearer photo"}
+        self.assertEqual(self.client.post(url, body, format="json").status_code, 204)
+        self.assertEqual(self.told("support_message"), {self.runner.pk})
+        self.runner.is_active = False
+        self.runner.save()
+        self.assertEqual(self.client.post(url, body, format="json").status_code, 404)

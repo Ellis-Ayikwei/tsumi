@@ -86,7 +86,7 @@ class MessageTests(ChatTestCase):
         others = [
             self.stranger,
             make_user("other-runner@example.test", User.UserType.AGENT),
-            make_user("admin@example.test", is_staff=True),
+            make_user("admin@example.test", is_staff=True, is_superuser=True),
         ]
         paths = [f"{self.errand.id}/read", f"{self.errand.id}/call", f"calls/{call.id}/accept", f"calls/{call.id}/end"]
         for person in others:
@@ -432,7 +432,7 @@ class RealtimeTests(TransactionTestCase):
         await self.assert_closed(socket, 4401, timeout=3)
 
     async def test_suspending_an_account_cuts_it_off_at_once(self):
-        admin = await sync_to_async(make_user)("admin@example.test", is_staff=True)
+        admin = await sync_to_async(make_user)("admin@example.test", is_staff=True, is_superuser=True)
         socket = await self.open(self.customer)
         await socket.event()
         self.assertEqual((await self.post(admin, f"admin/users/{self.customer.id}/suspend")).status_code, 200)

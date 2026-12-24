@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     "apps.geo",
     "apps.chat",
     "apps.trust",
+    "apps.rules",
     "apps.dispute",
     "apps.notification",
     "apps.stats",
@@ -267,6 +268,8 @@ CLOUDFLARE_TURN_BASE_URL = os.getenv("CLOUDFLARE_TURN_BASE_URL", "https://rtc.li
 CLOUDFLARE_TURN_TIMEOUT_SECONDS = int(os.getenv("CLOUDFLARE_TURN_TIMEOUT_SECONDS", 3))
 
 # Business rules. Money in pesewas, rates in basis points (1500 = 15%).
+# The fee and limits apply until an owner changes one in the admin app (apps.rules); after
+# that the saved rules win and only the currency and the number of stops come from here.
 TSUMI_CURRENCY = "GHS"
 TSUMI_COMMISSION_BPS = int(os.getenv("TSUMI_COMMISSION_BPS", 1500))
 TSUMI_MIN_ERRAND_PRICE_PESEWAS = int(os.getenv("TSUMI_MIN_ERRAND_PRICE_PESEWAS", 1000))

@@ -6,15 +6,18 @@ Django REST API for Tsumi. Layout mirrors ScrubiMail-BE:
 backend/        settings, urls, celery, error envelope, test_settings
 apps/
   Basemodel/    abstract model: UUID id, created_at, updated_at
-  User/         User (customer | agent | admin), AgentProfile (KYC), /agents/ endpoints
+  User/         User (customer | agent | admin), AgentProfile (KYC), /agents/ endpoints, staff access (`access.py`)
   Authentication/  register, login, refresh, logout, me, change password (JWT)
   wallet/       Wallet, LedgerEntry, Deposit (Paystack), Withdrawal (manual MoMo payout)
   errand/       Errand, ErrandEvent, EscrowHold, Rating, pricing rule, lifecycle service
   dispute/      Dispute open/resolve
+  rules/        Tsumi's fee and limits, and the switch that pauses new errands
+  geo/          service areas on the map, `seed_service_areas` command
+  stats/        totals for the public site
   trust/        TrustBadge, UserBadge, `seed_badges` command
   notification/ in-app notifications
   chat/         messages and voice calls between a customer and their runner, and the sockets that deliver them
-  admin/        staff-only API used by apps/Tsumi-Admin-FE (label custom_admin)
+  admin/        staff-only API used by apps/Tsumi-Admin-FE (label custom_admin), and the record of what staff did
   ApiConnectionStatus/  `/` liveness and `/health/` readiness
 ```
 
@@ -25,9 +28,10 @@ cd apps/Tsumi-BE
 cp .env.example .env
 python -m venv .venv && source .venv/Scripts/activate   # Windows Git Bash; bin/activate elsewhere
 pip install -r requirements.txt
-python manage.py makemigrations User wallet errand trust dispute notification
+python manage.py makemigrations User wallet errand trust dispute notification rules custom_admin
 python manage.py migrate
 python manage.py seed_badges
+python manage.py seed_service_areas   # Ghana's regions and main cities, all switched off
 python manage.py createsuperuser
 python manage.py runserver
 uvicorn backend.asgi:application --port 8001 --reload   # chat and calls, in a second terminal; needs Redis
@@ -45,9 +49,13 @@ python manage.py test --settings=backend.test_settings
 ## Money
 
 Every amount is an integer number of pesewas, named `*_pesewas`. The commission
-rate is in basis points (`TSUMI_COMMISSION_BPS`, 1500 = 15%) and is frozen on each
-errand when it is created. Commission is floored to the pesewa and the agent gets
-the remainder (`apps/errand/pricing.py`).
+rate is in basis points (1500 = 15%) and is frozen on each errand when it is
+created. Commission is floored to the pesewa and the agent gets the remainder
+(`apps/errand/pricing.py`).
+
+Owners change the fee and the limits in the admin, under Settings, Platform. Each
+change adds a row to `apps/rules`, and `current_rules()` returns the newest one.
+Until the first change the `TSUMI_*` environment values apply.
 
 Balances only change in `apps/wallet/services.py`. Each change writes a ledger
 line in the same transaction, so `wallet.balance_pesewas == SUM(entries.amount_pesewas)`
@@ -55,7 +63,8 @@ always holds. System wallets: `escrow`, `platform`, `payout_clearing`.
 
 Flow: create errand (customer wallet -> escrow) -> accept -> start -> deliver ->
 confirm (escrow -> agent payout + platform commission). Cancel or a dispute
-refund returns the full price from escrow to the customer.
+refund returns the full price from escrow to the customer. A split dispute returns
+a part of it; the errand's price becomes the rest, and is paid out as usual.
 
 ## API
 
@@ -80,7 +89,15 @@ Public endpoints (everything else requires a JWT):
 | Disputes | `disputes/` (GET, POST) |
 | Notifications | `notifications/`, `notifications/<id>/read/`, `notifications/read-all/` |
 | Trust | `trust/badges/`, `trust/users/<id>/badges/` |
-| Admin (staff) | `admin/stats/`, `admin/users/...`, `admin/errands/...`, `admin/disputes/...`, `admin/withdrawals/...`, `admin/ledger/`, `admin/badges/` |
+| Admin (staff) | `admin/me/`, `admin/stats/`, `admin/search/`, `admin/report/`, `admin/activity/`, `admin/users/...`, `admin/runners/`, `admin/reviews/...`, `admin/errands/...`, `admin/disputes/...`, `admin/deposits/...`, `admin/withdrawals/...`, `admin/ledger/...`, `admin/badges/`, `admin/service-areas/...`, `admin/announcements/`, `admin/staff/...`, `admin/settings/` |
+
+Staff: an owner (superuser) can do everything. Anyone else has the areas an owner
+gave them, each to see or to manage (`AREAS` in `apps/User/access.py`, kept as
+Django permissions). Admin views declare theirs with `staff_can("errands")`, and
+every change a staff member makes is written down with `record()` from
+`apps/admin/models.py`, in the same transaction. The lists of users, runners,
+errands, deposits, withdrawals, ledger lines and reviews also come as a
+spreadsheet with `?download=1`, at most 50,000 rows.
 
 Chat and calls: apps write through the endpoints above and hear about changes on a
 WebSocket (any path on the realtime service). The first frame signs in:
